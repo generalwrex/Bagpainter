@@ -30,6 +30,7 @@ UI\BagPaint.lua
 UI\Marks.lua
 UI\Options.lua
 UI\Minimap.lua
+UI\BagTab.lua
 UI\Tour.lua
 UI\Setup.lua
 UI\Bug.lua

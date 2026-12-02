@@ -15,6 +15,8 @@ local OPTIONS = {
   { "moduleMarks", "Vendor areas", "To vendor and To destroy areas, and the vendor list at vendors. Off: those area types and the list go away." },
   { "vendorAsk", "Vendor list at vendors", "At a vendor, when your To vendor / To destroy areas have something in them, the vendor list opens beside it. Nothing happens until you click." },
   { "bagCategories", "Areas as BetterBags categories", "Bag addons that organize themselves (BetterBags) don't have slots to paint, so each of your areas becomes a category there instead." },
+  { "bagTab", "Tab beside my bags", "A Bag Painter tab off the side of your bag window (the game's bags, Bagnon...). Click: paint your bags. Right-click: options." },
+  { "slotTips", "Area on slot tooltips", "Hovering a bag or bank slot shows its Bag Painter area and pin, empty slots too." },
   { "minimapButton", "Minimap button", "Click: paint your bags. Shift-click: the grid. Right-click: these options. Drag it around the minimap." },
   { "showErrors", "Errors in chat", "Also mention errors in chat. They're always saved for /bp bug." },
 }
@@ -33,7 +35,7 @@ local function Build()
   if w.SetTitle then w:SetTitle("Bag Painter Settings") end
   if w.SetPortraitToAsset then w:SetPortraitToAsset(ICON)
   elseif w.SetPortraitTextureRaw then w:SetPortraitTextureRaw(ICON) end
-  w:SetSize(440, 500)
+  w:SetSize(440, 540)
   w:SetPoint("CENTER")
   TopWindow(w)
   w:SetMovable(true)
@@ -67,6 +69,7 @@ local function Build()
     local row = ToggleRow(w, o[1], o[2], o[3], function()
       if ns.RefreshLayout then Safely("layout", ns.RefreshLayout) end
       if ns.UpdateMinimapButton then Safely("minimap button", ns.UpdateMinimapButton) end
+      if ns.UpdateBagTab then Safely("bag tab", ns.UpdateBagTab) end
     end)
     row:SetWidth(392)
     row:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == own and -8 or -2)

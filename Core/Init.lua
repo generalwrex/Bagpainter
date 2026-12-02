@@ -37,6 +37,8 @@ DEFAULTS = {
   vendorAsk = true,        -- at a vendor, open the vendor list when your vendor areas have something
   bagCategories = true,    -- BetterBags (and bag addons like it): each area becomes a category
   moduleMarks = true,      -- vendor areas (To vendor / To destroy) and the vendor list
+  bagTab = true,           -- a Bag Painter tab off the side of your bag window
+  slotTips = true,         -- hovering a bag slot shows its area and pin (empty slots too)
   minimapButton = true,    -- the minimap button (click paints, Shift-click grid, right-click options)
   theme = "classic",
   showErrors = false,
@@ -122,14 +124,18 @@ end
 -- Settings: shared by every character (in db), or this character's own copy when "This
 -- character's own settings" is ticked (MySettings().ownSettings; its copy starts from the shared
 -- ones). Layouts are always per character; account data (guild layouts, marks, errors) stays shared.
-SETTING_KEYS = { "tidyAfterCleanup", "autoTidyLoot", "autoTidyBags", "autoTidyBank", "paintAdvanced", "vendorAsk", "bagCategories", "moduleMarks", "minimapButton", "minimapAngle", "theme", "showErrors", "setupDone", "tourSeen" }
+SETTING_KEYS = { "tidyAfterCleanup", "autoTidyLoot", "autoTidyBags", "autoTidyBank", "paintAdvanced", "vendorAsk", "bagCategories", "moduleMarks", "minimapButton", "minimapAngle", "bagTab", "slotTips", "theme", "showErrors", "setupDone", "tourSeen" }
 function Settings()
   if not db then return DEFAULTS end
   local s = MySettings()
   if not s.ownSettings then return db end
-  if not s.cfg then
-    s.cfg = {}
-    for _, k in ipairs(SETTING_KEYS) do s.cfg[k] = CopyDeep(db[k]) end
+  s.cfg = s.cfg or {}
+  -- settings added in later versions start from the shared value
+  if s.cfg.__keys ~= #SETTING_KEYS then
+    for _, k in ipairs(SETTING_KEYS) do
+      if s.cfg[k] == nil then s.cfg[k] = CopyDeep(db[k]) end
+    end
+    s.cfg.__keys = #SETTING_KEYS
   end
   return s.cfg
 end
