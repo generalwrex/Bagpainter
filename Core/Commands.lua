@@ -10,6 +10,7 @@ local HELP = {
   "/bp tidy  put things in their painted spots",
   "/bp vendor  what's in your To vendor / To destroy areas",
   "/bp tour  a short tour of the painting panel",
+  "/bp setup  the first-open setup again",
   "/bp options  settings",
   "/bp bug  copy-paste info for a bug report",
 }
@@ -26,6 +27,7 @@ _G.SlashCmdList.BAGPAINTER = function(msg)
     elseif cmd == "tour" then
       if not BagPainting() then StartBagPaint() end
       C_Timer.After(0.3, function() Safely("tour", StartPaintTour) end)
+    elseif cmd == "setup" then ShowSetup()
     elseif cmd == "options" or cmd == "settings" or cmd == "config" then OpenOptions()
     elseif cmd == "bug" then ShowBugReport()
     elseif cmd == "paintinfo" then BagPaintInfo()

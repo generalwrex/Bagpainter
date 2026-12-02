@@ -16,6 +16,7 @@ First version. It started inside Tradekeeper and grew big enough to be its own t
 - Simple or Advanced painting: Simple keeps the basics (Slot and Bag brushes), Advanced has every brush, A-Z, the layout switches and Copy from (button on the panel, or Options)
 - Any color for an area with the game's color picker (the swatch on the panel, or right-click an area > Color)
 - Tidies by itself: after looting (and mail, buying), when you open your bags, and at the bank (each one a setting)
+- A setup the first time you log in (Simple or Advanced, auto tidy, minimap button, the look), then a tour on your real bags. /bp setup runs it again
 - A minimap button: click paints your bags, Shift-click opens the grid, right-click opens Options, drag to move it (setting)
 - A short tour on the panel, key bindings, Classic and Modern looks
 - If you painted your bags in Tradekeeper before, your areas come along

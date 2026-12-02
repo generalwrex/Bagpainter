@@ -31,6 +31,7 @@ UI\Marks.lua
 UI\Options.lua
 UI\Minimap.lua
 UI\Tour.lua
+UI\Setup.lua
 UI\Bug.lua
 Core\Version.lua
 Core\Api.lua

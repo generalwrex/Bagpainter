@@ -28,6 +28,7 @@ Bag addons that organize themselves, like BetterBags, decide where things show u
 
 ## Easy or detailed
 
+* A quick setup the first time, then a short tour on your own bags
 * Simple or Advanced painting: the basics, or every brush and switch
 * Any color you like for each area
 * Tidies by itself after looting, when you open your bags and at the bank (you can turn each off)

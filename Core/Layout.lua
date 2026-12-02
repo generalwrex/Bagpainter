@@ -31,7 +31,7 @@ function Layout(key)
   local s = MySettings(key)
   local l = s.layout
   if not l then
-    l = { on = false, rearrange = false, full = "free", zones = {}, slots = {}, pins = {}, cols = {}, nextId = 1 }
+    l = { on = true, rearrange = false, full = "free", zones = {}, slots = {}, pins = {}, cols = {}, nextId = 1 }
     s.layout = l
   end
   l.zones, l.slots, l.pins, l.cols = l.zones or {}, l.slots or {}, l.pins or {}, l.cols or {}
