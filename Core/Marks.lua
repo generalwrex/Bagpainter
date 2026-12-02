@@ -66,7 +66,7 @@ local function InMarkArea(kind, bag, slot)
   if not (LayoutOn and LayoutOn() and ModuleOn("Marks")) then return false end
   local place = PlaceOf(bag)
   local zid = place and Layout().slots[SlotKey(place, slot)]
-  local z = zid and ZoneByID(zid)
+  local z = zid and ZoneByID(zid, Layout())
   return z ~= nil and z.kind == AREA_FOR[kind]
 end
 
