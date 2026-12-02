@@ -90,6 +90,7 @@ local painting = false
 local overlays, byButton = {}, {}
 local held -- "paint" | "erase" while a mouse button is down
 local banner, ticker, lastScan = nil, nil, 0
+local lastTarget -- painting the guild bank at the last look (follows the guild bank opening/closing)
 
 function BagPainting() return painting end
 -- the overlay sitting on a bag button (tools and tests)
@@ -101,9 +102,9 @@ local heldFrom -- the overlay a right-button press started on (menu on release, 
 function SlotMenu(o)
   if not (o and o.place) then return end
   local key = SlotKey(o.place, o.slot)
-  local l = Layout()
+  local l = EditLayout()
   local z = l.slots[key] and ZoneByID(l.slots[key])
-  local id = GetItemIDAt(o.bag, o.slot)
+  local id = SlotItem(o.place, o.slot)
   local pinned = PinnedAt(key)
   if not (MenuUtil and MenuUtil.CreateContextMenu) then return end -- right-click never changes a slot by itself
   local function PaintHere(zone)
@@ -191,9 +192,9 @@ function SlotMenu(o)
         LayoutChanged()
       end)
     end)
-    root:CreateButton("Tidy now", function() Safely("tidy", TidyBank, true) end)
+    root:CreateButton(PaintingGuild() and "Tidy this guild bank tab" or "Tidy now", function() Safely("tidy", TidyNow) end)
     root:CreateButton("Open the grid", function() Safely("layout", function() if not (LayoutWindow() and LayoutWindow():IsShown()) then ToggleLayout() end end) end)
-    root:CreateButton("Vendor list", function() Safely("vendor", ToggleMarks) end)
+    if not PaintingGuild() then root:CreateButton("Vendor list", function() Safely("vendor", ToggleMarks) end) end
     root:CreateButton("Options", function() Safely("options", OpenOptions) end)
   end)
 end
@@ -216,13 +217,13 @@ local function Overlay(i)
   local function Tip(self)
     if not self.place then return end
     local key = SlotKey(self.place, self.slot)
-    local z = Layout().slots[key] and ZoneByID(Layout().slots[key])
+    local z = EditLayout().slots[key] and ZoneByID(EditLayout().slots[key])
     local pinned = PinnedAt(key)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(PlaceName(self.place) .. ", slot " .. self.slot)
     GameTooltip:AddLine(z and ("Area: " .. ZoneLabel(z)) or "Free slot", 1, 1, 1)
     if pinned then GameTooltip:AddLine("Pinned: " .. ItemName(pinned), 1, 0.82, 0) end
-    local id = GetItemIDAt(self.bag, self.slot)
+    local id = SlotItem(self.place, self.slot)
     if id then GameTooltip:AddLine("Now: " .. ItemName(id), 0.6, 0.6, 0.6) end
     GameTooltip:AddLine("Left: use the brush (drag for more)   Double-click: clear   Right: options", 0.6, 0.6, 0.6)
     GameTooltip:Show()
@@ -257,7 +258,7 @@ end
 
 local function Paint(o)
   local key = SlotKey(o.place, o.slot)
-  local l = Layout()
+  local l = EditLayout()
   local z = l.slots[key] and ZoneByID(l.slots[key])
   local sel = LayoutSelection()
   local w, h = o:GetSize()
@@ -284,7 +285,29 @@ local function IsSlotCandidate(f)
 end
 
 -- Every visible bag slot button, read once (the scan is the slow part; overlays follow their buttons)
+-- The guild bank's slot buttons (7 columns of 14; each button's ID is its slot)
+local function ScanGuild()
+  lastScan = GetTime()
+  local found, f, tab = {}, _G.GuildBankFrame, CurrentGuildTab()
+  if not (f and tab and type(rawget(f, "Columns")) == "table") then return found end
+  for c = 1, 7 do
+    local col = f.Columns[c]
+    local buttons = col and rawget(col, "Buttons")
+    for i = 1, GUILD_PER_COLUMN do
+      local b = buttons and buttons[i]
+      if b and b:IsVisible() then
+        local slot = b:GetID()
+        if slot and slot >= 1 and slot <= GUILD_SLOTS then
+          found[#found + 1] = { button = b, slot = slot, place = "g" .. tab }
+        end
+      end
+    end
+  end
+  return found
+end
+
 local function Scan()
+  if PaintingGuild() then return ScanGuild() end
   lastScan = GetTime()
   local found, seen = {}, {}
   local f = EnumerateFrames()
@@ -446,9 +469,13 @@ function RefreshBanner()
   local b = banner
   if not (b and b:IsShown()) then return end
   local sel, brush = LayoutSelection()
-  local zones = Layout().zones
+  local zones = EditLayout().zones
   local z = sel and ZoneByID(sel)
+  local guild = PaintingGuild()
   b.text:SetText(BannerText())
+  -- the guild bank (GM and officers): switch between it and your own bags
+  b.target:SetShown(CanPaintGuild())
+  b.target:SetText(guild and "My bags" or "Guild bank")
 
   -- area chips, then "+ New area" (rows of five, each row centered)
   local shown = math.min(#zones, MAX_CHIPS)
@@ -482,15 +509,15 @@ function RefreshBanner()
   local dy = (rows - 2) * 26
   -- Simple: the basics (Slot and Bag brushes, no switches row); Advanced: everything
   local adv = db.paintAdvanced and true or false
-  b:SetHeight(PANEL_H + dy - (adv and 0 or 28))
+  b:SetHeight(PANEL_H + dy - ((adv or guild) and 0 or 28)) -- the guild note takes the switches' row
   for _, s in ipairs(b.below) do
     s[1]:ClearAllPoints()
     s[1]:SetPoint(s[2], b, s[3], s[4], s[5] - dy)
   end
-  if not adv and SIMPLE_HIDES_BRUSH[brush] then return SetLayoutSelection(nil, "slot") end
+  if (not adv and SIMPLE_HIDES_BRUSH[brush]) or (guild and brush == "move") then return SetLayoutSelection(nil, "slot") end
   local shownBrushes = {}
   for _, bb in ipairs(b.brushes) do
-    bb:SetShown(adv or not SIMPLE_HIDES_BRUSH[bb.key])
+    bb:SetShown((adv or not SIMPLE_HIDES_BRUSH[bb.key]) and not (guild and bb.key == "move"))
     if bb:IsShown() then shownBrushes[#shownBrushes + 1] = bb end
   end
   local bx0 = -(#shownBrushes * 26 - 4) / 2
@@ -500,7 +527,6 @@ function RefreshBanner()
   end
   b.modeBtn:SetText(adv and "Advanced" or "Simple")
   b.az:SetShown(adv)
-  b.copy:SetShown(adv)
 
   -- the picked area
   b.areaRow:SetShown(z ~= nil)
@@ -540,11 +566,33 @@ function RefreshBanner()
     end
   end
 
-  -- how the layout behaves (Advanced)
-  for _, t in ipairs(b.toggles) do t:SetShown(adv); t:Refresh() end
-  b.tidy:SetEnabled(LayoutOn() and true or false)
+  -- how the layout behaves (Advanced, your bags; the guild bank's is always on and shared instead)
+  for _, t in ipairs(b.toggles) do t:SetShown(adv and not guild); t:Refresh() end
+  b.vendor:SetShown(not guild)
+  b.copy:SetShown(adv and not guild)
+  b.guildNote:SetShown(guild)
+  if guild then
+    local gl = GuildLayout()
+    b.guildNote:SetText("Shared with your guild's officers who have Bag Painter." ..
+      ((gl.by and gl.rev > 0) and ("  Last change: " .. gl.by .. ".") or ""))
+  end
+  b.tidy:SetText(guild and "Tidy tab" or "Tidy")
+  b.tidy:SetEnabled(guild or (LayoutOn() and true or false))
   local lw = LayoutWindow and LayoutWindow()
   b.grid:SetText((lw and lw:IsShown()) and "Hide the grid" or "Use the grid")
+end
+
+-- Tidy: the open guild bank tab while you paint the guild bank, else your bags (and bank)
+function TidyNow()
+  if PaintingGuild() then GuildTidy(true) else TidyBank(true) end
+end
+
+-- Your bags <-> the guild bank: other areas, other slots
+function RefreshTarget()
+  lastTarget = PaintingGuild()
+  Rescan()
+  LayoutChanged()
+  if banner and banner:IsShown() then RefreshBanner() end
 end
 
 local function Chip(b)
@@ -777,6 +825,20 @@ local function Banner()
       "When an item's areas are full, put it in a free slot (one no area owns). Off: leave it where it is."),
   }
   for i, t in ipairs(b.toggles) do Below(t, "TOPLEFT", "TOPLEFT", 9 + (i - 1) * (COL_W + 4), -210) end
+  b.guildNote = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  b.guildNote:SetWidth(PANEL_W - 40)
+  Below(b.guildNote, "TOP", "TOP", 0, -212)
+  b.guildNote:Hide()
+  b.target = SmallButton(b, "Guild bank", 90, function()
+    SetPaintTarget(PaintingGuild() and "bags" or "guild")
+    ResetAreaSelection()
+    RefreshTarget()
+  end, function(t)
+    t:AddLine("Your bags or the guild bank")
+    t:AddLine("GM and officers can paint the guild bank too. Its layout is shared with the other officers who have Bag Painter, and Tidy works on the open tab.", 1, 1, 1, true)
+  end, 22)
+  b.target:SetPoint("TOPLEFT", 8, -8)
+  b.target:Hide()
 
   -- bottom row
   b.grid = SmallButton(b, "Use the grid", 104, function() ToggleLayout(); RefreshBanner() end, function(t)
@@ -784,9 +846,13 @@ local function Banner()
     t:AddLine("Our own bag window to paint on: any of your bags or the bank's, even when they're closed.", 1, 1, 1, true)
   end, 22)
   b.grid:SetPoint("BOTTOMLEFT", 12, 10)
-  b.tidy = SmallButton(b, "Tidy", 60, function() TidyBank(true) end, function(t)
+  b.tidy = SmallButton(b, "Tidy", 60, function() TidyNow() end, function(t)
     t:AddLine("Tidy now")
-    t:AddLine("Moves things to where you painted: inside your bags anywhere, inside the bank when it's open. Nothing goes between the two.", 1, 1, 1, true)
+    if PaintingGuild() then
+      t:AddLine("Moves things in the open guild bank tab to where the guild's layout says, one at a time. Needs withdraw rights on that tab.", 1, 1, 1, true)
+    else
+      t:AddLine("Moves things to where you painted: inside your bags anywhere, inside the bank when it's open. Nothing goes between the two.", 1, 1, 1, true)
+    end
   end, 22)
   b.tidy:SetPoint("LEFT", b.grid, "RIGHT", 6, 0)
   b.vendor = SmallButton(b, "Vendor list", 86, function() ToggleMarks() end, function(t)
@@ -839,19 +905,25 @@ function BannerText()
   local z = sel and ZoneByID(sel)
   if brush == "pin" then return "Bag Painter: pinning items" end
   if brush == "move" then return "Bag Painter: move things, they stay where you drop them" end
-  return z and ("Bag Painter: painting " .. ZoneLabel(z)) or "Bag Painter: make an area first (+ New area)"
+  local where = PaintingGuild() and " in the guild bank" or ""
+  return z and ("Bag Painter: painting " .. ZoneLabel(z) .. where) or ("Bag Painter: make an area first (+ New area)" .. where)
 end
 
 -- withGrid: opened together with the grid, so the panel stays up even when the bags
 -- themselves can't be painted (the grid is the bag then)
 function StartBagPaint(withGrid)
   if InCombatLockdown() then return Print("After combat.") end
-  local onBags = BagPaintWorks()
+  local guild = CanPaintGuild()
+  SetPaintTarget(guild and "guild" or "bags")
+  -- other areas when it switches between your bags and the guild bank (keep your pick otherwise)
+  if (lastTarget or false) ~= PaintingGuild() then ResetAreaSelection() end
+  lastTarget = PaintingGuild()
+  local onBags = guild or BagPaintWorks()
   if not onBags and not withGrid then
     return Print(BagPaintNote())
   end
   painting = true
-  if onBags and OpenAllBags then pcall(OpenAllBags) end
+  if onBags and not guild and OpenAllBags then pcall(OpenAllBags) end
   if ns.RefreshLayout then Safely("layout", ns.RefreshLayout) end
   local b = Banner()
   b:Show()
@@ -866,6 +938,7 @@ function StartBagPaint(withGrid)
       n = Rescan()
       local lw = LayoutWindow and LayoutWindow()
       if n == 0 and lw and lw:IsShown() then return end -- painting in the grid: the panel stays
+      if PaintingGuild() then return end -- a guild bank tab you can't see yet: the panel stays
       if n == 0 then
         local name = BagAddonName()
         if name then
@@ -887,6 +960,12 @@ function StartBagPaint(withGrid)
       local stale = false
       for _, o in ipairs(overlays) do
         if o:IsShown() and not (o.button and o.button:IsVisible()) then o:Hide(); stale = true end
+      end
+      -- the guild bank opened or closed while painting: follow it
+      if PaintingGuild() ~= lastTarget then
+        if not CanPaintGuild() then SetPaintTarget("bags") end
+        ResetAreaSelection()
+        return RefreshTarget()
       end
       if stale or GetTime() - lastScan > 1 then Rescan() end
       if banner then banner.text:SetText(BannerText()) end

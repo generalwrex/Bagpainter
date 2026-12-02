@@ -19,6 +19,7 @@ local BACKPACK_ICON = "Interface\\Buttons\\Button-Backpack-Up"
 local BANK_ICON = "Interface\\Icons\\INV_Box_01"
 local BAG_ICON = "Interface\\Icons\\INV_Misc_Bag_08"
 local function PlaceIcon(place)
+  if IsGuildPlace(place) then return GuildTabIcon(GuildTabOf(place)) end
   if place == 1 then return BANK_ICON end
   local bag = BagOfPlace(place)
   if bag == 0 then return BACKPACK_ICON end
@@ -44,6 +45,12 @@ end
 
 -- Your bags (the ones you have on) and the bank bags (sizes seen at the bank; the first two until then)
 local function Places()
+  -- painting the guild bank: its tabs are the bag bar, nothing else
+  if PaintingGuild() then
+    local tabs = {}
+    for t = 1, GuildTabCount() do tabs[#tabs + 1] = "g" .. t end
+    return tabs, {}
+  end
   local bags, bank, sizes = {}, {}, db.bankSizes or {}
   for _, bag in ipairs(BagIDs()) do
     if (GetNumSlots(bag) or 0) > 0 then bags[#bags + 1] = "b" .. bag end
@@ -57,6 +64,7 @@ local function Places()
 end
 
 local function TabSize(place)
+  if IsGuildPlace(place) then return GUILD_SLOTS end
   if not IsBankPlace(place) then return GetNumSlots(BagOfPlace(place)) or 0 end
   local snap = cdb.bankSlots and cdb.bankSlots[place]
   return (db.bankSizes and db.bankSizes[place]) or (snap and snap.n) or (place == 1 and 48 or 8)
@@ -64,6 +72,7 @@ end
 
 -- What's in a slot: your bags always live, the bank live when open (else as last seen)
 local function SnapItem(place, slot)
+  if IsGuildPlace(place) then return GuildItemID(GuildTabOf(place), slot) end
   if not IsBankPlace(place) or bankOpen then
     local bag = BagOfPlace(place)
     if bag then return GetItemIDAt(bag, slot) end
@@ -79,6 +88,17 @@ end
 local function BrushSlots(tab, slot)
   local n, cols = TabSize(tab), LayoutColumns(tab)
   local out = {}
+  -- a guild bank tab fills top to bottom: 7 columns of 14
+  if IsGuildPlace(tab) and (brush == "row" or brush == "column") then
+    local per = GUILD_PER_COLUMN
+    if brush == "column" then
+      local first = math.floor((slot - 1) / per) * per + 1
+      for s = first, math.min(n, first + per - 1) do out[#out + 1] = s end
+    else
+      for s = ((slot - 1) % per) + 1, n, per do out[#out + 1] = s end
+    end
+    return out
+  end
   if brush == "bag" then
     for s = 1, n do out[#out + 1] = s end
   elseif brush == "row" then
@@ -113,7 +133,7 @@ end
 function LayoutSelection()
   if selectedZone and not ZoneByID(selectedZone) then selectedZone = nil end
   if not selectedZone then
-    local z = Layout().zones[1]
+    local z = EditLayout().zones[1]
     if z then selectedZone = z.id end
   end
   return selectedZone, brush
@@ -205,6 +225,13 @@ function LayoutChanged()
   if layoutWindow and layoutWindow:IsShown() then RefreshLayout()
   elseif ns.RefreshBagPaint then Safely("bag paint", ns.RefreshBagPaint) end
   if itemsPopup and itemsPopup:IsShown() then itemsPopup:Refresh() end
+end
+
+---Switching between your bags and the guild bank: their areas are different
+function ResetAreaSelection()
+  selectedZone = nil
+  selectedTab = PaintingGuild() and ("g" .. (CurrentGuildTab() or 1)) or "b0"
+  if itemsPopup then itemsPopup:Hide() end
 end
 
 function SelectedArea()
@@ -429,7 +456,7 @@ function FillAreaMenu(root, z)
   end
   root:CreateButton("Clear its painted slots", function()
     Safely("area", function()
-      local l = Layout()
+      local l = EditLayout()
       for key, zid in pairs(l.slots) do if zid == z.id then l.slots[key] = nil end end
       LayoutChanged()
     end)
@@ -722,9 +749,10 @@ local function BuildLayout()
       RefreshLayout()
     end, function(t)
       t:AddLine(PlaceName(place))
-      t:AddLine(IsBankPlace(place) and "In your bank." or "One of your own bags: withdrawals and Tidy follow what you paint here.", 1, 1, 1, true)
+      t:AddLine(IsGuildPlace(place) and "A guild bank tab: shared with your guild's officers." or IsBankPlace(place) and "In your bank."
+        or "One of your own bags: withdrawals and Tidy follow what you paint here.", 1, 1, 1, true)
       local n = 0
-      for key in pairs(Layout().slots) do if key:match("^(.-):") == tostring(place) then n = n + 1 end end
+      for key in pairs(EditLayout().slots) do if key:match("^(.-):") == tostring(place) then n = n + 1 end end
       t:AddLine(n > 0 and (n .. " painted slots") or "Nothing painted yet", 0.6, 0.6, 0.6)
     end)
     -- selected: the game's gold action-button glow
@@ -836,7 +864,7 @@ local function Cell(w, i)
   local hl = c:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.18)
   local function ShowTip(self)
     local key = SlotKey(self.place, self.slot)
-    local l = Layout()
+    local l = EditLayout()
     local z = l.slots[key] and ZoneByID(l.slots[key])
     local pinned = PinnedAt(key)
     local id = SnapItem(self.place, self.slot)
@@ -876,7 +904,7 @@ function RefreshLayout()
   Safely("areas", CheckAreaSig)
   local w = layoutWindow
   if not (w and w:IsShown()) then return end
-  local l = Layout()
+  local l = EditLayout()
   LayoutSelection() -- picks the first area when none is picked
 
   -- your bags and the bank's
@@ -886,6 +914,11 @@ function RefreshLayout()
   for _, t in ipairs(bank) do known[t] = true end
   if not known[selectedTab] then selectedTab = bags[1] or bank[1] or 1 end
   for _, b in pairs(w.tabButtons) do b:Hide() end
+  local guild = PaintingGuild()
+  w.bagsLabel:SetText(guild and "Guild" or "Bags")
+  w.bankLabel:SetShown(not guild)
+  w.colRow:SetShown(not guild)
+  if w.SetTitle then w:SetTitle(guild and "Bag Painter: guild bank" or "Bag Painter") end
   -- which areas are painted in each bag (for the dots)
   local zonesIn = {}
   for key, zid in pairs(l.slots) do
@@ -931,7 +964,7 @@ function RefreshLayout()
   local size = CELL_MAX
   for _, p in ipairs(shownPlaces) do
     local pc = LayoutColumns(p)
-    local pr = math.ceil(TabSize(p) / pc)
+    local pr = IsGuildPlace(p) and GUILD_PER_COLUMN or math.ceil(TabSize(p) / pc)
     size = math.min(size, math.floor(areaW / pc), math.floor((GRID_H - top) / math.max(1, pr)))
   end
   size = math.max(8, size)
@@ -959,7 +992,9 @@ function RefreshLayout()
       c.place, c.slot = place, i
       c:ClearAllPoints()
       c:SetSize(size - 4, size - 4) -- a gap between slots, like a bag window
-      c:SetPoint("TOPLEFT", w.grid, "TOPLEFT", x0 + ((i - 1) % cols) * size + 2, -top - math.floor((i - 1) / cols) * size - 2)
+      local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+      if IsGuildPlace(place) then col, row = math.floor((i - 1) / GUILD_PER_COLUMN), (i - 1) % GUILD_PER_COLUMN end
+      c:SetPoint("TOPLEFT", w.grid, "TOPLEFT", x0 + col * size + 2, -top - row * size - 2)
       c.glow:SetSize((size - 4) * 1.8, (size - 4) * 1.8)
       local key = SlotKey(place, i)
       local zone = l.slots[key] and ZoneByID(l.slots[key])

@@ -54,12 +54,15 @@ end
 
 function SlotKey(place, slot) return place .. ":" .. slot end
 function SplitKey(key)
-  local place, slot = key:match("^(b?%d+):(%d+)$")
+  local place, slot = key:match("^([bg]?%d+):(%d+)$")
   if not place then return end
   return tonumber(place) or place, tonumber(slot)
 end
 
 function IsBankPlace(place) return type(place) == "number" end
+-- a guild bank tab ("g1".."g8"): painted in the guild's shared layout (Core/Guild.lua)
+function IsGuildPlace(place) return type(place) == "string" and place:match("^g%d+$") ~= nil end
+function GuildTabOf(place) return IsGuildPlace(place) and tonumber(place:sub(2)) or nil end
 
 -- Container ID <-> place
 function PlaceOf(bag)
@@ -74,6 +77,7 @@ end
 BagOfTab = BagOfPlace
 
 function PlaceName(place)
+  if IsGuildPlace(place) then return GuildTabName and GuildTabName(GuildTabOf(place)) or ("Guild tab " .. GuildTabOf(place)) end
   if IsBankPlace(place) then return place == 1 and "Bank" or ("Bank bag " .. (place - 1)) end
   local bag = BagOfPlace(place)
   if bag == 0 then return "Backpack" end
@@ -84,6 +88,7 @@ TabName = PlaceName
 
 -- Short name for the painter's buttons
 function PlaceShort(place)
+  if IsGuildPlace(place) then return "Tab" .. GuildTabOf(place) end
   if IsBankPlace(place) then return place == 1 and "Bank" or ("Bag" .. (place - 1)) end
   local bag = BagOfPlace(place)
   if bag == 0 then return "Pack" end
@@ -91,8 +96,10 @@ function PlaceShort(place)
   return "Bag" .. tostring(bag)
 end
 
-function ZoneByID(id)
-  for _, z in ipairs(Layout().zones) do if z.id == id then return z end end
+-- l: which layout (yours by default while you paint your bags, the guild's while you paint the
+-- guild bank; the moving code always passes yours)
+function ZoneByID(id, l)
+  for _, z in ipairs((l or EditLayout()).zones) do if z.id == id then return z end end
 end
 
 -- Kinds of things an area can hold besides a profession's mats (z.kind). Tidy and Rearrange put
@@ -184,7 +191,7 @@ function ZoneColor(z)
 end
 
 function NewZone(line)
-  local l = Layout()
+  local l = EditLayout()
   local used = {}
   for _, z in ipairs(l.zones) do used[z.color or 0] = true end
   local color = 1
@@ -196,28 +203,28 @@ function NewZone(line)
 end
 
 function DeleteZone(id)
-  local l = Layout()
+  local l = EditLayout()
   for i, z in ipairs(l.zones) do if z.id == id then table.remove(l.zones, i) break end end
   for key, zid in pairs(l.slots) do if zid == id then l.slots[key] = nil end end
 end
 
 function ZoneSize(id)
   local n = 0
-  for _, zid in pairs(Layout().slots) do if zid == id then n = n + 1 end end
+  for _, zid in pairs(EditLayout().slots) do if zid == id then n = n + 1 end end
   return n
 end
 
 -- Paint (or clear, with zoneID nil) one slot
 function PaintSlot(place, slot, zoneID)
-  Layout().slots[SlotKey(place, slot)] = zoneID
+  LayoutOf(place).slots[SlotKey(place, slot)] = zoneID
 end
 
 -- Pin an item to a slot. An item can have pins in your bags and in the bank (or several).
 function PinItem(id, place, slot)
-  Layout().pins[SlotKey(place, slot)] = id
+  LayoutOf(place).pins[SlotKey(place, slot)] = id
 end
-function UnpinSlot(key) Layout().pins[key] = nil end
-function PinnedAt(key) return Layout().pins[key] end
+function UnpinSlot(key) LayoutOf(SplitKey(key)).pins[key] = nil end
+function PinnedAt(key) return LayoutOf(SplitKey(key)).pins[key] end
 
 -- Does this area want the item? RANK_LISTED (on its list), RANK_PROF (its profession uses it) or nil
 -- Items on its keep-out list never go there, even when its profession uses them.
@@ -254,7 +261,7 @@ function SlotRank(id, key)
   if pinned then return pinned == id and RANK_PIN or RANK_WRONG end
   local zid = l.slots[key]
   if not zid then return RANK_FREE end
-  local z = ZoneByID(zid)
+  local z = ZoneByID(zid, l)
   if not z then return RANK_FREE end -- painted with an area that's gone
   return ZoneWants(z, id) or RANK_WRONG
 end
@@ -431,6 +438,7 @@ end
 
 -- Columns the painter shows (you can change it to match your bank window or bag addon)
 function LayoutColumns(place)
+  if IsGuildPlace(place) then return 7 end -- 7 columns of 14, filled top to bottom
   local l = Layout()
   if l.cols[place] then return l.cols[place] end
   if not IsBankPlace(place) then return 4 end
