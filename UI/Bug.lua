@@ -54,7 +54,8 @@ function BugReportText()
   return table.concat(lines, "\n")
 end
 
-function ShowBugReport()
+-- A window with text to copy (bug reports, /bp paintinfo): Ctrl+A, Ctrl+C
+function ShowCopyBox(titleText, hintText, text)
   if not bugWindow then
     local w = CreateFrame("Frame", "BagpainterBugWindow", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     w:SetSize(520, 340)
@@ -70,12 +71,10 @@ function ShowBugReport()
         edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", tile = true, tileSize = 32, edgeSize = 24,
         insets = { left = 6, right = 6, top = 6, bottom = 6 } })
     end
-    local title = w:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    title:SetPoint("TOP", 0, -14)
-    title:SetText("Bag Painter Bug Report")
-    local hint = w:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    hint:SetPoint("TOP", title, "BOTTOM", 0, -4)
-    hint:SetText("Write what you were doing on the first line, then Ctrl+A, Ctrl+C.")
+    w.title = w:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    w.title:SetPoint("TOP", 0, -14)
+    w.hint = w:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    w.hint:SetPoint("TOP", w.title, "BOTTOM", 0, -4)
     local close = CreateFrame("Button", nil, w, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -4, -4)
     local scroll = CreateFrame("ScrollFrame", nil, w, "UIPanelScrollFrameTemplate")
@@ -94,10 +93,16 @@ function ShowBugReport()
     themed.roots[w] = true
     Safely("theme controls", SkinControls, w, Palette().square)
   end
-  bugWindow.box:SetText(BugReportText())
+  bugWindow.title:SetText(titleText)
+  bugWindow.hint:SetText(hintText)
+  bugWindow.box:SetText(text)
   bugWindow:Show()
   bugWindow.box:SetFocus()
   bugWindow.box:HighlightText()
+end
+
+function ShowBugReport()
+  ShowCopyBox("Bag Painter Bug Report", "Write what you were doing on the first line, then Ctrl+A, Ctrl+C.", BugReportText())
 end
 
 ns.stamps = ns.stamps or {}

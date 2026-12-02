@@ -369,7 +369,10 @@ local function Rescan()
 end
 
 -- /bp paintinfo: what the bag scan found and where the overlays sit (for fixing bag addon support)
+local infoRuns = {} -- the last few /bp paintinfo runs, so two hovers can be copied at once
 function BagPaintInfo()
+  local lines = {}
+  local function Print(msg) lines[#lines + 1] = msg end
   local list = Scan()
   Print(("Bag paint: painting=%s, bag addon=%s, scan finds %d slot buttons, %d overlays made."):format(
     tostring(painting), BagAddonName() or "none", #list, #overlays))
@@ -432,6 +435,10 @@ function BagPaintInfo()
     Print(("    on screen: button %s, overlay %s, overlay alpha %.2f, wash %s"):format(R(b), o and R(o) or "-",
       o and o:GetEffectiveAlpha() or 0, o and o.wash and (o.wash:IsShown() and "shown" or "hidden") or "-"))
   end
+  infoRuns[#infoRuns + 1] = table.concat(lines, "\n")
+  while #infoRuns > 4 do table.remove(infoRuns, 1) end
+  ShowCopyBox("Bag Painter: paint info", "Hover a slot, run /bp paintinfo again to add it. Then Ctrl+A, Ctrl+C.",
+    table.concat(infoRuns, "\n\n"))
 end
 
 local RefreshBanner, BannerText -- defined further down
