@@ -7,7 +7,9 @@ local ADDON, ns = ...; ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns 
 
 run, ticker = nil, nil
 
+lastRunEnd = 0
 function StopRun(reason)
+  lastRunEnd = GetTime()
   if ticker then ticker:Cancel(); ticker = nil end
   local r = run
   run = nil

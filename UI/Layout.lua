@@ -174,7 +174,7 @@ function Apply(tab, slot, how)
     end
     for _, s in ipairs(BrushSlots(tab, slot)) do PaintSlot(tab, s, how == "paint" and selectedZone or nil) end
   end
-  RefreshLayout()
+  LayoutChanged() -- the grid when it's open, else the paint on your bags, right away
 end
 
 ------------------------------------------------------------------------
@@ -357,6 +357,27 @@ local DELETE_POPUP = {
   end,
   timeout = 0, whileDead = true, hideOnEscape = true,
 }
+---Any color for an area, with the game's color picker (it shows live while you pick; Cancel puts
+---the old one back).
+function PickAreaColor(z)
+  z = z or SelectedArea()
+  if not (z and ColorPickerFrame and ColorPickerFrame.SetupColorPickerAndShow) then return end
+  local was = z.rgb and { z.rgb[1], z.rgb[2], z.rgb[3] } or nil
+  local r, g, b = ZoneColor(z)
+  ColorPickerFrame:SetupColorPickerAndShow({
+    r = r, g = g, b = b, hasOpacity = false,
+    swatchFunc = function()
+      local nr, ng, nb = ColorPickerFrame:GetColorRGB()
+      z.rgb = { nr, ng, nb }
+      LayoutChanged()
+    end,
+    cancelFunc = function()
+      z.rgb = was
+      LayoutChanged()
+    end,
+  })
+end
+
 function RenameArea(z)
   z = z or SelectedArea()
   if not (z and StaticPopup_Show and StaticPopupDialogs) then return end
@@ -383,10 +404,12 @@ function FillAreaMenu(root, z)
   FillWhatMenu(what, z)
   root:CreateButton("Rename...", function() Safely("area", RenameArea, z) end)
   local color = root:CreateButton("Color")
+  color:CreateButton("Pick any color...", function() Safely("area color", PickAreaColor, z) end)
+  color:CreateDivider()
   for i, c in ipairs(ZONE_COLORS) do
     local hex = ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255), math.floor(c[2] * 255), math.floor(c[3] * 255))
-    color:CreateRadio(hex .. "Color " .. i .. "|r", function() return (z.color or 1) == i end, function()
-      Safely("area color", function() z.color = i; LayoutChanged() end)
+    color:CreateRadio(hex .. "Color " .. i .. "|r", function() return not z.rgb and (z.color or 1) == i end, function()
+      Safely("area color", function() z.color = i; z.rgb = nil; LayoutChanged() end)
     end)
   end
   root:CreateButton("Items on its list (" .. ItemCount(z.items) .. ")...", function()

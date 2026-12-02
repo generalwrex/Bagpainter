@@ -30,6 +30,10 @@ VERSION = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(
 
 DEFAULTS = {
   tidyAfterCleanup = true, -- the game's Clean Up Bags is followed by Tidy (painted areas, pins)
+  autoTidyLoot = true,     -- new things in your bags (loot, mail, buying) go to their painted spot
+  autoTidyBags = true,     -- opening your bags tidies them
+  autoTidyBank = true,     -- opening the bank tidies it and your bags
+  paintAdvanced = false,   -- the painting panel: Simple (the basics) or Advanced (every brush and switch)
   vendorAsk = true,        -- at a vendor, open the vendor list when your vendor areas have something
   bagCategories = true,    -- BetterBags (and bag addons like it): each area becomes a category
   moduleMarks = true,      -- vendor areas (To vendor / To destroy) and the vendor list

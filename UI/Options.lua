@@ -7,6 +7,10 @@ local ADDON, ns = ...; ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns 
 local settingsWindow
 
 local OPTIONS = {
+  { "autoTidyLoot", "Tidy after looting", "New things in your bags (loot, mail, things you buy) go to their painted spot a moment later. Never in combat or while you paint." },
+  { "autoTidyBags", "Tidy when you open your bags", "Opening your bags puts things where you painted them." },
+  { "autoTidyBank", "Tidy at the bank", "Opening the bank puts things where you painted them, in the bank and in your bags." },
+  { "paintAdvanced", "Advanced painting", "Off (Simple): the painting panel shows the basics. On: every brush (row, column, pin, move), A-Z, the layout switches and Copy from. The panel has the same switch." },
   { "tidyAfterCleanup", "Clean Up Bags runs Tidy", "After the game's Clean Up Bags (or the bank's), Tidy puts your painted areas and pinned items back. Only with your layout on." },
   { "moduleMarks", "Vendor areas", "To vendor and To destroy areas, and the vendor list at vendors. Off: those area types and the list go away." },
   { "vendorAsk", "Vendor list at vendors", "At a vendor, when your To vendor / To destroy areas have something in them, the vendor list opens beside it. Nothing happens until you click." },
@@ -29,7 +33,7 @@ local function Build()
   if w.SetTitle then w:SetTitle("Bag Painter Settings") end
   if w.SetPortraitToAsset then w:SetPortraitToAsset(ICON)
   elseif w.SetPortraitTextureRaw then w:SetPortraitTextureRaw(ICON) end
-  w:SetSize(440, 370)
+  w:SetSize(440, 450)
   w:SetPoint("CENTER")
   TopWindow(w)
   w:SetMovable(true)

@@ -28,6 +28,9 @@ Bag addons that organize themselves, like BetterBags, decide where things show u
 
 ## Easy or detailed
 
+* Simple or Advanced painting: the basics, or every brush and switch
+* Any color you like for each area
+* Tidies by itself after looting, when you open your bags and at the bank (you can turn each off)
 * Paint and Delete modes, brushes for a slot, a row, a column or a whole bag
 * Right-click any slot for options
 * A short tour on the panel (the ? button)

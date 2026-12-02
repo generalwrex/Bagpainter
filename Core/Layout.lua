@@ -177,6 +177,8 @@ function ZoneLabel(z)
 end
 
 function ZoneColor(z)
+  -- a color picked with the color picker wins over the preset
+  if z and type(z.rgb) == "table" and z.rgb[1] then return z.rgb[1], z.rgb[2], z.rgb[3] end
   local c = ZONE_COLORS[((z and z.color or 1) - 1) % #ZONE_COLORS + 1]
   return c[1], c[2], c[3]
 end

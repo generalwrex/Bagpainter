@@ -438,6 +438,8 @@ local BRUSH_GLYPHS = {
   { "move", "Move", "Move items around like normal: wherever you drop one, it's pinned there and stays.", "move" },
 }
 local MAX_CHIPS, CHIPS_PER_ROW = 14, 5
+-- Simple painting keeps Slot and Bag; the rest are Advanced
+SIMPLE_HIDES_BRUSH = { row = true, column = true, pin = true, move = true }
 local CHIP_W = 104
 
 function RefreshBanner()
@@ -478,11 +480,27 @@ function RefreshBanner()
   -- everything under the chips moves down when they need a third row
   local rows = math.max(2, math.ceil(total / CHIPS_PER_ROW))
   local dy = (rows - 2) * 26
-  b:SetHeight(PANEL_H + dy)
+  -- Simple: the basics (Slot and Bag brushes, no switches row); Advanced: everything
+  local adv = db.paintAdvanced and true or false
+  b:SetHeight(PANEL_H + dy - (adv and 0 or 28))
   for _, s in ipairs(b.below) do
     s[1]:ClearAllPoints()
     s[1]:SetPoint(s[2], b, s[3], s[4], s[5] - dy)
   end
+  if not adv and SIMPLE_HIDES_BRUSH[brush] then return SetLayoutSelection(nil, "slot") end
+  local shownBrushes = {}
+  for _, bb in ipairs(b.brushes) do
+    bb:SetShown(adv or not SIMPLE_HIDES_BRUSH[bb.key])
+    if bb:IsShown() then shownBrushes[#shownBrushes + 1] = bb end
+  end
+  local bx0 = -(#shownBrushes * 26 - 4) / 2
+  for i, bb in ipairs(shownBrushes) do
+    bb:ClearAllPoints()
+    bb:SetPoint("TOPLEFT", b, "TOP", bx0 + (i - 1) * 26, -150 - dy)
+  end
+  b.modeBtn:SetText(adv and "Advanced" or "Simple")
+  b.az:SetShown(adv)
+  b.copy:SetShown(adv)
 
   -- the picked area
   b.areaRow:SetShown(z ~= nil)
@@ -491,6 +509,7 @@ function RefreshBanner()
     b.nameHint:SetShown((b.nameBox:GetText() or "") == "")
     b.what:SetText(AreaWhat(z))
     b.items:SetText("Items (" .. AreaItemCount(z) .. ")")
+    b.colorBtn.tex:SetColorTexture(ZoneColor(z))
     b.az:SetText(z.sortAZ and "|cff40ff40A-Z|r" or "A-Z")
     if z.sortAZ then b.az:LockHighlight() else b.az:UnlockHighlight() end
   end
@@ -521,8 +540,8 @@ function RefreshBanner()
     end
   end
 
-  -- how the layout behaves
-  for _, t in ipairs(b.toggles) do t:Refresh() end
+  -- how the layout behaves (Advanced)
+  for _, t in ipairs(b.toggles) do t:SetShown(adv); t:Refresh() end
   b.tidy:SetEnabled(LayoutOn() and true or false)
   local lw = LayoutWindow and LayoutWindow()
   b.grid:SetText((lw and lw:IsShown()) and "Hide the grid" or "Use the grid")
@@ -625,7 +644,25 @@ local function Banner()
   b.areaRow = row
   local name = CreateFrame("EditBox", nil, row, "InputBoxTemplate")
   name:SetSize(116, 20)
-  name:SetPoint("LEFT", 8, 0)
+  b.colorBtn = CreateFrame("Button", nil, row, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  b.colorBtn:SetSize(20, 20)
+  b.colorBtn:SetPoint("LEFT", 2, 0)
+  if b.colorBtn.SetBackdrop then
+    b.colorBtn:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    b.colorBtn:SetBackdropBorderColor(0.8, 0.8, 0.8, 1)
+  end
+  b.colorBtn.tex = b.colorBtn:CreateTexture(nil, "ARTWORK")
+  b.colorBtn.tex:SetPoint("TOPLEFT", 2, -2)
+  b.colorBtn.tex:SetPoint("BOTTOMRIGHT", -2, 2)
+  b.colorBtn:SetScript("OnClick", function() Safely("area color", PickAreaColor) end)
+  b.colorBtn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("Area color")
+    GameTooltip:AddLine("Pick any color for this area.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  b.colorBtn:SetScript("OnLeave", GameTooltip_Hide)
+  name:SetPoint("LEFT", b.colorBtn, "RIGHT", 10, 0)
   name:SetAutoFocus(false)
   name:SetMaxLetters(24)
   b.nameHint = name:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -647,7 +684,7 @@ local function Banner()
   end)
   name:SetScript("OnLeave", GameTooltip_Hide)
   b.nameBox = name
-  b.what = SmallButton(row, "What goes here", 168, function(self) AreaWhatMenu(self) end, function(t)
+  b.what = SmallButton(row, "What goes here", 150, function(self) AreaWhatMenu(self) end, function(t)
     t:AddLine("What goes here")
     t:AddLine("A profession's mats (with Tradekeeper), crafting mats by type (cloth, herbs, metal...), potions, food, scrolls, quest items, gear, gray junk... \"Only its list\" = just the items on its list (or nothing: keeps it clear).", 1, 1, 1, true)
   end, 22)
@@ -775,6 +812,14 @@ local function Banner()
     t:AddLine("A short tour of this panel.", 1, 1, 1, true)
   end, 22)
   b.help2:SetPoint("TOPRIGHT", -8, -8)
+  b.modeBtn = SmallButton(b, "Simple", 84, function()
+    db.paintAdvanced = not db.paintAdvanced
+    RefreshBanner()
+  end, function(t)
+    t:AddLine("Simple or Advanced")
+    t:AddLine("Simple: the basics. Advanced: every brush (row, column, pin, move), A-Z, the layout switches and Copy from. Same as the setting in Options.", 1, 1, 1, true)
+  end, 22)
+  b.modeBtn:SetPoint("RIGHT", b.help2, "LEFT", -4, 0)
   b:EnableKeyboard(true)
   if b.SetPropagateKeyboardInput then b:SetPropagateKeyboardInput(true) end
   b:SetScript("OnKeyDown", function(self, key)
