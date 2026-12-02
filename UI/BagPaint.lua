@@ -63,14 +63,21 @@ end
 -- bag, slot, or nil when it isn't a bag slot we can trust
 function ButtonBagSlot(b)
   local bag, slot
+  -- Forever's bank window (BankPanelItemButton): the bank tab's container ID and its slot
+  -- (measured 2026-12-01: GetBagID is there but returns nil on these)
+  if type(b.GetBankTabID) == "function" and type(b.GetContainerSlotID) == "function" then
+    local ok1, t = pcall(b.GetBankTabID, b)
+    local ok2, s = pcall(b.GetContainerSlotID, b)
+    bag, slot = ok1 and Num(t) or nil, ok2 and Num(s) or nil
+  end
   -- the game's template and most addons built on it (BetterBags, Bagnon, Baganator, Combuctor)
-  if type(b.GetBagID) == "function" then
+  if not bag and type(b.GetBagID) == "function" then
     local ok, v = pcall(b.GetBagID, b)
     bag = ok and Num(v) or nil
   end
   -- fields other addons use (ElvUI bagID/slotID, AdiBags bag/slot)
   bag = bag or Num(rawget(b, "bagID")) or Num(rawget(b, "bagId")) or Num(rawget(b, "bag"))
-  slot = Num(rawget(b, "slotID")) or Num(rawget(b, "slotId")) or Num(rawget(b, "slot"))
+  slot = slot or Num(rawget(b, "slotID")) or Num(rawget(b, "slotId")) or Num(rawget(b, "slot"))
   if bag and not slot and b.GetID then slot = b:GetID() end
   if not (bag and slot and slot >= 1) then return nil end
   if slot > (GetNumSlots(bag) or 0) then return nil end
@@ -452,7 +459,7 @@ function BagPaintInfo()
         local okB, bagID = pcall(ButtonBagSlot, f)
         if not (okB and bagID) then
           local p = f.GetParent and f:GetParent()
-          local pname = p and (p:GetName() or tostring(p:GetDebugName and p:GetDebugName() or "?")) or "none"
+          local pname = p and (p:GetName() or tostring(p.GetDebugName and p:GetDebugName() or "?")) or "none"
           if not unread[pname] then unread[pname] = {}; order[#order + 1] = pname end
           table.insert(unread[pname], f)
         end
