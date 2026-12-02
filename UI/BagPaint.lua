@@ -655,6 +655,7 @@ function RefreshBanner()
   b.copy:SetShown(adv and not guild)
   b.grid:SetShown(not simple)
   b.options:SetShown(not simple)
+  b.layoutsBtn:SetShown(not simple and not guild)
   b.learn:SetShown(not guild)
   b.learn:ClearAllPoints()
   if simple then b.learn:SetPoint("BOTTOMLEFT", 12, 10) else b.learn:SetPoint("RIGHT", b.done, "LEFT", -6, 0) end
@@ -677,87 +678,218 @@ function RefreshBanner()
   LayoutPanel(b, full, rows, guild)
 end
 
--- Where everything sits: the small Simple panel, or the big Advanced one in sections
--- (Areas / This area / Brushes / How it behaves, then the buttons along the bottom).
+-- Colors for the Advanced panel's own pieces (cards, tiles, switches), Classic or Modern
+local function Look()
+  local pal = Palette()
+  local sq = pal.square
+  if sq then
+    return { card = sq.button, cardHover = sq.hover, edge = sq.edge, accent = sq.accent, inset = sq.input,
+      on = sq.accent, off = { 0.25, 0.27, 0.32, 1 }, text = { 0.95, 0.96, 0.98 } }
+  end
+  return { card = { 0, 0, 0, 0.45 }, cardHover = { 0.12, 0.1, 0.05, 0.8 }, edge = { 0.42, 0.34, 0.14, 1 },
+    accent = { 1, 0.82, 0, 1 }, inset = { 0, 0, 0, 0.35 }, on = { 0.25, 0.75, 0.3, 1 }, off = { 0.28, 0.28, 0.28, 1 },
+    text = { 1, 1, 1 } }
+end
+ns.PanelLook = Look
+
+-- An area as a chip (Simple) or a card (Advanced: color bar, name, what goes in it, slots)
+function StyleChip(chip, full, picked, zone)
+  local look = Look()
+  chip.bar:SetShown(full)
+  chip.sub:SetShown(full and zone ~= nil)
+  chip.swatch:SetShown(not full)
+  chip.label:ClearAllPoints()
+  if full then
+    chip.label:SetFontObject(GameFontHighlight)
+    chip.label:SetPoint("TOPLEFT", chip.bar, "TOPRIGHT", 8, -7)
+    chip.label:SetPoint("RIGHT", -6, 0)
+    if zone then
+      chip.sub:SetText(AreaWhat(zone) .. "  |cff808080" .. ZoneSize(zone.id) .. " slots|r")
+      chip.bar:SetColorTexture(ZoneColor(zone))
+    else
+      chip.bar:SetColorTexture(look.accent[1], look.accent[2], look.accent[3], 1)
+    end
+    if chip.SetBackdropColor then
+      local c = picked and look.cardHover or look.card
+      chip:SetBackdropColor(c[1], c[2], c[3], c[4] or 1)
+      local e = picked and look.accent or look.edge
+      chip:SetBackdropBorderColor(e[1], e[2], e[3], 1)
+    end
+  else
+    chip.label:SetFontObject(GameFontHighlightSmall)
+    chip.label:SetPoint("LEFT", chip.swatch, "RIGHT", 5, 0)
+    chip.label:SetPoint("RIGHT", -4, 0)
+    if chip.SetBackdropColor then chip:SetBackdropColor(0.1, 0.1, 0.12, 1) end
+  end
+end
+
+-- Where everything sits: the small Simple panel, or the big Advanced one:
+--   header (title, what you're painting, Guild bank / Simple-Advanced / ? / close)
+--   Areas as cards on the left, the picked area on the right
+--   Brushes: Paint / Delete and a tile per brush, what it does under them
+--   How it behaves: three switches
+--   the buttons along the bottom
 function LayoutPanel(b, full, rows, guild)
   local W = full and FULL_W or PANEL_W
+  local look = Look()
   b:SetWidth(W)
-  b.text:SetWidth(W - 230)
-  b.status:SetWidth(W - 30)
-  b.help:SetWidth(W - 30)
   for _, s in ipairs(b.sections) do s.fs:SetShown(full); s.line:SetShown(full) end
   b.clearAll:SetShown(full and #EditLayout().zones > 0)
-  b.nameBox:SetWidth(full and 170 or 116)
-  b.what:SetWidth(full and 200 or 150)
-  b.items:SetWidth(full and 96 or 82)
+  b.close:SetShown(full)
+  b.icon:SetShown(full)
+  b.areaBg:SetShown(full)
+  b.areaTitle:SetShown(full)
+  for _, t in ipairs(b.toggles) do t:SetFull(full) end
   for _, bb in ipairs(b.brushes) do
-    bb:SetSize(full and 28 or 22, full and 28 or 22)
+    bb:SetSize(full and 40 or 22, full and 40 or 22)
     bb.label:SetShown(full and bb:IsShown())
   end
+  for _, btn in ipairs(b.bottomRow) do btn:SetHeight(full and 26 or 22) end
   if not full then
+    b.text:ClearAllPoints(); b.text:SetPoint("TOP", 0, -12)
+    b.text:SetFontObject(GameFontNormal); b.text:SetJustifyH("CENTER"); b.text:SetWidth(W - 230)
+    b.status:ClearAllPoints(); b.status:SetPoint("TOP", b.text, "BOTTOM", 0, -4)
+    b.status:SetJustifyH("CENTER"); b.status:SetWidth(W - 30)
+    b.help:ClearAllPoints(); b.help:SetPoint("TOP", b.status, "BOTTOM", 0, -3)
+    b.help:SetJustifyH("CENTER"); b.help:SetWidth(W - 30)
     b.desc:SetJustifyH("CENTER")
-    for _, t in ipairs(b.toggles) do t:SetWidth(COL_W) end
+    b.target:ClearAllPoints(); b.target:SetPoint("TOPLEFT", 8, -8)
+    b.help2:ClearAllPoints(); b.help2:SetPoint("TOPRIGHT", -8, -8)
+    for _, chip in ipairs(b.chips) do StyleChip(chip, false) end
+    StyleChip(b.newChip, false)
     return
   end
-  local function Sec(s, y, rightOf)
+  local L, R = 16, 16
+
+  -- header: icon, big title, what a click does now; buttons on the right
+  b.icon:ClearAllPoints(); b.icon:SetPoint("TOPLEFT", L, -12)
+  b.text:ClearAllPoints(); b.text:SetPoint("TOPLEFT", b.icon, "TOPRIGHT", 10, -1)
+  b.text:SetFontObject(GameFontNormalLarge); b.text:SetJustifyH("LEFT"); b.text:SetWidth(300)
+  b.status:ClearAllPoints(); b.status:SetPoint("TOPLEFT", b.text, "BOTTOMLEFT", 0, -4)
+  b.status:SetJustifyH("LEFT"); b.status:SetWidth(W - 340)
+  b.help:ClearAllPoints(); b.help:SetPoint("TOPLEFT", b.status, "BOTTOMLEFT", 0, -3)
+  b.help:SetJustifyH("LEFT"); b.help:SetWidth(W - 340)
+  b.close:ClearAllPoints(); b.close:SetPoint("TOPRIGHT", -6, -6)
+  b.help2:ClearAllPoints(); b.help2:SetPoint("RIGHT", b.close, "LEFT", -4, 0)
+  b.modeBtn:ClearAllPoints(); b.modeBtn:SetPoint("RIGHT", b.help2, "LEFT", -6, 0)
+  b.target:ClearAllPoints(); b.target:SetPoint("RIGHT", b.modeBtn, "LEFT", -6, 0)
+  local head = b.sections.head
+  head.fs:Hide()
+  head.line:ClearAllPoints()
+  head.line:SetPoint("TOPLEFT", b, "TOPLEFT", 12, -72)
+  head.line:SetPoint("TOPRIGHT", b, "TOPRIGHT", -12, -72)
+  head.line:SetHeight(1)
+
+  local function Sec(s, x, y, rightEdge)
     s.fs:ClearAllPoints()
-    s.fs:SetPoint("TOPLEFT", b, "TOPLEFT", 14, y)
+    s.fs:SetPoint("TOPLEFT", b, "TOPLEFT", x, y)
     s.line:ClearAllPoints()
     s.line:SetPoint("LEFT", s.fs, "RIGHT", 8, 0)
-    if rightOf then s.line:SetPoint("RIGHT", rightOf, "LEFT", -8, 0) else s.line:SetPoint("RIGHT", b, "RIGHT", -14, 0) end
+    s.line:SetPoint("RIGHT", b, "LEFT", rightEdge, 0)
     s.line:SetPoint("TOP", s.fs, "CENTER", 0, 0)
     s.line:SetHeight(1)
   end
-  -- Areas
-  Sec(b.sections.areas, -68, b.clearAll:IsShown() and b.clearAll or nil)
+
+  -- the picked area on the right
+  local sideW = 270
+  local sideX = W - R - sideW
+  local leftW = sideX - 14 - L
+
+  -- Areas: cards, three to a row
+  local top = -86
+  Sec(b.sections.areas, L, top, b.clearAll:IsShown() and (sideX - 14 - 84) or (sideX - 14))
   b.clearAll:ClearAllPoints()
-  b.clearAll:SetPoint("TOPRIGHT", b, "TOPRIGHT", -12, -64)
+  b.clearAll:SetPoint("TOPRIGHT", b, "TOPLEFT", sideX - 14, top + 4)
+  local per, gap = 3, 6
+  local cw = math.floor((leftW - gap * (per - 1)) / per)
+  local ch = 50
+  local zones = EditLayout().zones
+  local sel = LayoutSelection()
+  local cards = {}
+  for _, chip in ipairs(b.chips) do if chip:IsShown() then cards[#cards + 1] = chip end end
+  if b.newChip:IsShown() then cards[#cards + 1] = b.newChip end
+  for i, chip in ipairs(cards) do
+    chip:SetSize(cw, ch)
+    chip:ClearAllPoints()
+    chip:SetPoint("TOPLEFT", b, "TOPLEFT", L + ((i - 1) % per) * (cw + gap), top - 22 - math.floor((i - 1) / per) * (ch + gap))
+    local z = chip ~= b.newChip and ZoneByID(chip.zoneID) or nil
+    StyleChip(chip, true, z and z.id == sel, z)
+  end
+  if b.newChip:IsShown() then b.newChip.sub:SetText("|cff808080Pick what goes in it|r"); b.newChip.sub:Show() end
+  local cardRows = math.max(2, math.ceil(#cards / per))
   b.noAreas:ClearAllPoints()
-  b.noAreas:SetPoint("TOP", b, "TOP", 0, -100)
-  -- This area
-  local y = -88 - rows * 28 - 4
-  Sec(b.sections.area, y)
-  b.sections.area.fs:SetText(SelectedArea() and "This area" or "This area  |cff808080(click an area above)|r")
+  b.noAreas:SetPoint("TOPLEFT", b, "TOPLEFT", L + cw + gap, top - 40)
+  local areasH = 22 + cardRows * (ch + gap)
+
+  -- the picked area (right): color + name, what goes here, its list, A-Z, delete
+  local sideH = math.max(areasH, 196)
+  b.areaRow:Show()
   b.areaRow:ClearAllPoints()
-  b.areaRow:SetPoint("TOPLEFT", b, "TOPLEFT", 12, y - 18)
-  -- Brushes: Paint / Delete, then each brush with its name under it, then what it does
-  local y2 = y - 50
-  Sec(b.sections.brush, y2)
+  b.areaRow:SetPoint("TOPLEFT", b, "TOPLEFT", sideX, top + 2)
+  b.areaRow:SetSize(sideW, sideH)
+  b.areaBg:SetColorTexture(look.inset[1], look.inset[2], look.inset[3], look.inset[4] or 1)
+  local z = SelectedArea()
+  b.areaTitle:SetText(z and "Picked area" or "Picked area\n\n|cff9d9d9dClick an area on the left to name it, choose what goes in it, give it a color or a list.|r")
+  for _, c in ipairs({ b.colorBtn, b.nameBox, b.what, b.items, b.az, b.del }) do c:SetShown(z ~= nil) end
+  local inner = sideW - 24
+  b.colorBtn:SetSize(36, 36)
+  b.colorBtn:ClearAllPoints(); b.colorBtn:SetPoint("TOPLEFT", b.areaRow, "TOPLEFT", 12, -34)
+  b.nameBox:SetSize(inner - 50, 26)
+  b.nameBox:ClearAllPoints(); b.nameBox:SetPoint("LEFT", b.colorBtn, "RIGHT", 12, 0)
+  b.what:SetSize(inner, 28)
+  b.what:ClearAllPoints(); b.what:SetPoint("TOPLEFT", b.colorBtn, "BOTTOMLEFT", 0, -12)
+  b.items:SetSize(math.floor((inner - 6) * 0.62), 28)
+  b.items:ClearAllPoints(); b.items:SetPoint("TOPLEFT", b.what, "BOTTOMLEFT", 0, -8)
+  b.az:SetSize(inner - b.items:GetWidth() - 6, 28)
+  b.az:ClearAllPoints(); b.az:SetPoint("LEFT", b.items, "RIGHT", 6, 0)
+  b.del:SetSize(inner, 26)
+  b.del:ClearAllPoints(); b.del:SetPoint("BOTTOMLEFT", b.areaRow, "BOTTOMLEFT", 12, 12)
+  if z then b.what:SetText("Holds: " .. AreaWhat(z)) end
+
+  -- Brushes: Paint / Delete, then a tile per brush with its name, then what it does
+  local y2 = top - math.max(areasH, sideH) - 14
+  Sec(b.sections.brush, L, y2, W - R)
+  b.modePaint:SetSize(96, 30)
+  b.modeDelete:SetSize(96, 30)
   b.modePaint:ClearAllPoints()
-  b.modePaint:SetPoint("TOPLEFT", b, "TOPLEFT", 14, y2 - 22)
-  local bx = 180
+  b.modePaint:SetPoint("TOPLEFT", b, "TOPLEFT", L, y2 - 28)
+  local bx = L + 96 * 2 + 4 + 28
   for _, bb in ipairs(b.brushes) do
     if bb:IsShown() then
       bb:ClearAllPoints()
-      bb:SetPoint("TOPLEFT", b, "TOPLEFT", bx, y2 - 18)
-      bx = bx + 58
+      bb:SetPoint("TOPLEFT", b, "TOPLEFT", bx, y2 - 22)
+      bx = bx + 64
     end
   end
   b.desc:ClearAllPoints()
-  b.desc:SetPoint("TOPLEFT", b, "TOPLEFT", 14, y2 - 64)
-  b.desc:SetWidth(W - 28)
+  b.desc:SetPoint("TOPLEFT", b, "TOPLEFT", L, y2 - 88)
+  b.desc:SetWidth(W - L - R)
   b.desc:SetJustifyH("LEFT")
+  b.desc:SetFontObject(GameFontHighlight)
+
   -- How it behaves (your bags), or the guild bank's note
-  local y3 = y2 - 88
-  Sec(b.sections.behave, y3)
+  local y3 = y2 - 116
+  Sec(b.sections.behave, L, y3, W - R)
   b.sections.behave.fs:SetText(guild and "Guild bank" or "How it behaves")
-  local tw = math.floor((W - 24 - 8) / 3)
+  local tw = math.floor((W - L - R - 12) / 3)
   for i, t in ipairs(b.toggles) do
     t:SetWidth(tw)
     t:ClearAllPoints()
-    t:SetPoint("TOPLEFT", b, "TOPLEFT", 12 + (i - 1) * (tw + 4), y3 - 18)
+    t:SetPoint("TOPLEFT", b, "TOPLEFT", L + (i - 1) * (tw + 6), y3 - 24)
   end
   b.guildNote:ClearAllPoints()
-  b.guildNote:SetPoint("TOPLEFT", b, "TOPLEFT", 14, y3 - 20)
+  b.guildNote:SetPoint("TOPLEFT", b, "TOPLEFT", L, y3 - 26)
+  b.guildNote:SetWidth(W - L - R)
   b.guildNote:SetJustifyH("LEFT")
+
   -- the buttons along the bottom, under a line
   local foot = b.sections.foot
-  foot.line:ClearAllPoints()
-  foot.line:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 12, 44)
-  foot.line:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -12, 44)
-  foot.line:SetHeight(1)
   foot.fs:Hide()
-  b:SetHeight(-(y3 - 18 - ROW_H) + 66)
+  foot.line:ClearAllPoints()
+  foot.line:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 12, 50)
+  foot.line:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -12, 50)
+  foot.line:SetHeight(1)
+  b:SetHeight(-(y3 - 24 - 30) + 66)
 end
 
 -- Tidy: the open guild bank tab while you paint the guild bank, else your bags (and bank)
@@ -790,7 +922,55 @@ local function Chip(b)
   chip.label:SetPoint("RIGHT", -4, 0)
   chip.label:SetJustifyH("LEFT")
   chip.label:SetWordWrap(false)
+  -- Advanced cards: a color bar down the left, and what goes in it under the name
+  chip.bar = chip:CreateTexture(nil, "ARTWORK")
+  chip.bar:SetPoint("TOPLEFT", 1, -1)
+  chip.bar:SetPoint("BOTTOMLEFT", 1, 1)
+  chip.bar:SetWidth(6)
+  chip.bar:Hide()
+  chip.sub = chip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  chip.sub:SetPoint("TOPLEFT", chip.label, "BOTTOMLEFT", 0, -4)
+  chip.sub:SetPoint("RIGHT", -6, 0)
+  chip.sub:SetJustifyH("LEFT")
+  chip.sub:SetWordWrap(false)
+  chip.sub:SetTextColor(0.75, 0.75, 0.75)
+  chip.sub:Hide()
   return chip
+end
+
+-- A "Label ....... on" row that becomes a bigger row with a sliding switch on the Advanced panel
+local function AddSwitch(t)
+  t.track = t:CreateTexture(nil, "ARTWORK")
+  t.track:SetSize(36, 18)
+  t.track:SetPoint("RIGHT", -10, 0)
+  t.knob = t:CreateTexture(nil, "OVERLAY")
+  t.knob:SetSize(14, 14)
+  t.track:Hide(); t.knob:Hide()
+  local base = t.Refresh
+  function t:Refresh()
+    base(self)
+    if not self.full then return end
+    local on
+    if self.get then on = self.get() else on = Settings()[self.key] end
+    local look = ns.PanelLook()
+    local c = on and look.on or look.off
+    self.track:SetColorTexture(c[1], c[2], c[3], 1)
+    self.knob:SetColorTexture(1, 1, 1, 1)
+    self.knob:ClearAllPoints()
+    self.knob:SetPoint(on and "RIGHT" or "LEFT", self.track, on and "RIGHT" or "LEFT", on and -2 or 2, 0)
+  end
+  function t:SetFull(on)
+    self.full = on
+    self:SetHeight(on and 34 or ROW_H)
+    self.track:SetShown(on); self.knob:SetShown(on)
+    self.value:SetShown(not on)
+    self.label:SetFontObject(on and GameFontHighlight or GameFontNormalSmall)
+    self.label:ClearAllPoints()
+    self.label:SetPoint("LEFT", on and 12 or 6, 0)
+    self.label:SetPoint("RIGHT", on and self.track or self, on and "LEFT" or "RIGHT", -6, 0)
+    self.label:SetJustifyH("LEFT")
+    self:Refresh()
+  end
 end
 
 local function Banner()
@@ -845,11 +1025,19 @@ local function Banner()
     themed.sections[#themed.sections + 1] = s
     fs:Hide(); line:Hide()
   end
-  Section("areas", "Areas")
-  Section("area", "This area")
+  Section("head", "")
+  Section("areas", "Your areas")
   Section("brush", "Brushes")
   Section("behave", "How it behaves")
   Section("foot", "")
+  -- Advanced header: the icon beside the title, and a close button
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetSize(40, 40)
+  b.icon:SetTexture(ICON)
+  b.icon:Hide()
+  b.close = CreateFrame("Button", nil, b, "UIPanelCloseButton")
+  b.close:SetScript("OnClick", function() Safely("paint", StopBagPaint) end)
+  b.close:Hide()
   b.clearAll = SmallButton(b, "Clear all", 76, function() AskClearAllAreas() end, function(t)
     t:AddLine("Delete all areas")
     t:AddLine("Every area and its painted slots go. Pins stay. Asks first.", 1, 1, 1, true)
@@ -901,6 +1089,15 @@ local function Banner()
   row:SetSize(PANEL_W - 24, 22)
   Below(row, "TOPLEFT", "TOPLEFT", 12, -118)
   b.areaRow = row
+  -- Advanced: this row is the "Picked area" box on the right
+  b.areaBg = row:CreateTexture(nil, "BACKGROUND")
+  b.areaBg:SetAllPoints()
+  b.areaBg:Hide()
+  b.areaTitle = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  b.areaTitle:SetPoint("TOPLEFT", 12, -10)
+  b.areaTitle:SetPoint("RIGHT", -12, 0)
+  b.areaTitle:SetJustifyH("LEFT")
+  b.areaTitle:Hide()
   local name = CreateFrame("EditBox", nil, row, "InputBoxTemplate")
   name:SetSize(116, 20)
   b.colorBtn = CreateFrame("Button", nil, row, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -1040,7 +1237,7 @@ local function Banner()
       function() local l = Layout(); l.full = (l.full == "keep") and "free" or "keep" end,
       "When an item's areas are full, put it in a free slot (one no area owns). Off: leave it where it is."),
   }
-  for i, t in ipairs(b.toggles) do Below(t, "TOPLEFT", "TOPLEFT", 9 + (i - 1) * (COL_W + 4), -210) end
+  for i, t in ipairs(b.toggles) do Below(t, "TOPLEFT", "TOPLEFT", 9 + (i - 1) * (COL_W + 4), -210); AddSwitch(t) end
   b.guildNote = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   b.guildNote:SetWidth(PANEL_W - 40)
   Below(b.guildNote, "TOP", "TOP", 0, -212)
@@ -1092,6 +1289,11 @@ local function Banner()
     t:AddLine("Bag Painter's settings (/bp options).", 1, 1, 1, true)
   end, 22)
   b.options:SetPoint("LEFT", b.copy, "RIGHT", 4, 0)
+  b.layoutsBtn = SmallButton(b, "Layouts", 80, function() ToggleLayouts() end, function(t)
+    t:AddLine("Layouts")
+    t:AddLine("Ready-made layouts and the ones other players share, each shown on your own bags first. Thumbs up the good ones, share yours.", 1, 1, 1, true)
+  end, 22)
+  b.layoutsBtn:SetPoint("LEFT", b.options, "RIGHT", 4, 0)
   b.done = SmallButton(b, "Done", 70, function() StopBagPaint() end, nil, 22)
   -- Learn my bags: paint them the way they're sorted now, or a ready-made layout
   b.learn = SmallButton(b, "Learn my bags", 104, function(self) LearnMenu(self) end, function(t)
@@ -1113,6 +1315,7 @@ local function Banner()
     t:AddLine("Simple: your areas, Learn my bags, Tidy. Advanced: every brush, area names and lists, A-Z, the layout switches, the grid, Vendor, Copy from, Options. Same as the setting in Options.", 1, 1, 1, true)
   end, 22)
   b.modeBtn:SetPoint("RIGHT", b.help2, "LEFT", -4, 0)
+  b.bottomRow = { b.grid, b.tidy, b.vendor, b.copy, b.options, b.layoutsBtn, b.learn, b.done }
   b:EnableKeyboard(true)
   if b.SetPropagateKeyboardInput then b:SetPropagateKeyboardInput(true) end
   b:SetScript("OnKeyDown", function(self, key)
@@ -1140,13 +1343,8 @@ function LearnMenu(owner)
       Safely("learn", LearnLayout, { how = "type", replace = true, where = "bags" })
     end)
     root:CreateDivider()
-    root:CreateTitle("Ready-made (replaces your bags' paint)")
-    for _, p in ipairs(PRESETS) do
-      local btn = root:CreateButton(p.name, function() Safely("preset", ApplyPreset, p.key) end)
-      if btn.SetTooltip then
-        btn:SetTooltip(function(t) t:AddLine(p.name); t:AddLine(p.text, 1, 1, 1, true) end)
-      end
-    end
+    root:CreateButton("|cffffd100Ready-made and shared layouts...|r", function() Safely("layouts", ShowLayouts, "ready") end)
+    root:CreateButton("Share how I paint my bags...", function() Safely("layouts", ShowLayouts, "mine") end)
     if CanUndoLearn() then
       root:CreateDivider()
       root:CreateButton("Undo (put my layout back)", function() Safely("learn", UndoLearn) end)

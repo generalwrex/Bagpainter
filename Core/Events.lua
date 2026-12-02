@@ -64,6 +64,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
       _G.BagpainterCharDB = _G.BagpainterCharDB or {}
       cdb = BagpainterCharDB
       Safely("version check", StartVersionCheck)
+      if StartSharing then Safely("sharing", StartSharing) end
     elseif event == "PLAYER_LOGIN" then
       TakeOverFromTradekeeper()
       if ApplyTheme then Safely("theme", ApplyTheme) end

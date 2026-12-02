@@ -261,6 +261,33 @@ PRESETS = {
     text = "Potions, food, bandages and oils each up front, a gear block for spare sets, junk at the end.",
     front = { { "potions", 4 }, { "food", 4 }, { "bandages", 2 }, { "enhance", 2 }, { "quest", 4 } },
     back = { { "junk", 4 }, { "gear", 8 } } },
+  { key = "leveling", name = "Leveling",
+    text = "Lots of room for quest items up front, food and potions next, a big junk block at the end to sell on your next vendor run.",
+    front = { { "quest", 8 }, { "food", 4 }, { "potions", 4 } }, back = { { "junk", "20%" }, { "gear", 4 } } },
+  { key = "raider", name = "Raider",
+    text = "Consumables first: potions, elixirs, food, oils and bandages each in a row. A gear block for your other set, junk at the end.",
+    front = { { "potions", 6 }, { "food", 6 }, { "enhance", 4 }, { "bandages", 2 } }, back = { { "junk", 4 }, { "gear", 12 } } },
+  { key = "cook", name = "Cook and fisher",
+    text = "Cooking ingredients and food take the back half of your bags, the basics up front.",
+    front = { { "consumables", 4 }, { "quest", 4 } }, back = { { "junk", 4 }, { "cookmats", "25%" }, { "food", "15%" } } },
+  { key = "alchemist", name = "Herbalist",
+    text = "Herbs get a big block, potions and elixirs next to them, the basics up front.",
+    front = { { "consumables", 6 }, { "quest", 2 } }, back = { { "junk", 4 }, { "herbs", "25%" }, { "potions", "10%" } } },
+  { key = "tailor", name = "Cloth and leather",
+    text = "Cloth and leather each get a block at the back (tailors, leatherworkers, cloth farmers).",
+    front = { { "consumables", 6 }, { "quest", 2 } }, back = { { "junk", 4 }, { "cloth", "20%" }, { "leather", "15%" } } },
+  { key = "smith", name = "Miner and smith",
+    text = "Ore, bars and stone get a big block, parts and devices next to them.",
+    front = { { "consumables", 6 }, { "quest", 2 } }, back = { { "junk", 4 }, { "metal", "25%" }, { "parts", "10%" } } },
+  { key = "seller", name = "Auction seller",
+    text = "Everything you sell: all trade goods in a big block, recipes next to them, gear to sell, junk at the end.",
+    front = { { "consumables", 4 } }, back = { { "junk", 4 }, { "tradegoods", "30%" }, { "recipes", 6 }, { "gear", 8 } } },
+  { key = "minimal", name = "Barely any",
+    text = "Just gray junk at the very end and quest items up front. Everything else goes where the game puts it.",
+    front = { { "quest", 4 } }, back = { { "junk", 4 } } },
+  { key = "scribe", name = "Scroll collector",
+    text = "Undeciphered and deciphered scrolls each get a block (needs Scrollkeeper for the split), the basics up front.",
+    front = { { "consumables", 6 }, { "quest", 2 } }, back = { { "junk", 4 }, { "undeciphered", 8, "scrolls" }, { "deciphered", 8 } } },
 }
 function PresetByKey(key)
   for _, p in ipairs(PRESETS) do if p.key == key then return p end end
@@ -279,25 +306,40 @@ function BagSlotList()
   return list
 end
 
----Paint a ready-made layout on your bags (replaces their paint and pins; /bp learn undo puts it back).
-function ApplyPreset(key)
+------------------------------------------------------------------------
+-- Plans: a layout for your bags worked out but not painted yet, so it can be shown first (the
+-- Layouts window draws it) and then painted. Ready-made layouts and shared ones both become plans.
+--   plan = { name, total = your bag slots, zones = { { group = "kind:x" | "prof:n" | nil,
+--            name = optional, rgb = optional {r,g,b} } }, at = { [slot index] = zone index } }
+------------------------------------------------------------------------
+function PlanColor(plan, zi)
+  local z = plan.zones[zi]
+  if not z then return 0.3, 0.3, 0.3 end
+  if z.rgb then return z.rgb[1], z.rgb[2], z.rgb[3] end
+  local c = ZONE_COLORS[((zi - 1) % #ZONE_COLORS) + 1]
+  return c[1], c[2], c[3]
+end
+
+function PlanZoneLabel(z)
+  if z.name and z.name ~= "" then return z.name end
+  local what, val = (z.group or ""):match("^(%a+):(.+)$")
+  if what == "kind" then local k = AreaKind(val); return k and k[2] or val end
+  if what == "prof" then return ProfName(tonumber(val) or val) .. " mats" end
+  return "Keep clear"
+end
+
+---A ready-made layout as a plan for your bags.
+function PlanPreset(key)
   local p = PresetByKey(key)
-  if not p then return Print("No layout called " .. tostring(key) .. ".") end
-  local l = Layout()
-  undo = { key = CharKey(), zones = CopyDeep(l.zones), slots = CopyDeep(l.slots), pins = CopyDeep(l.pins), nextId = l.nextId }
-  for _, t in ipairs({ l.slots, l.pins }) do
-    for k in pairs(t) do
-      local place = SplitKey(k)
-      if place ~= nil and not IsBankPlace(place) and not IsGuildPlace(place) then t[k] = nil end
-    end
-  end
-  local slots = BagSlotList()
-  local total = #slots
+  if not p then return nil end
+  local total = #BagSlotList()
+  local plan = { name = p.name, text = p.text, total = total, zones = {}, at = {} }
   local function Size(n)
     if type(n) == "string" then n = math.floor(total * (tonumber(n:match("%d+")) or 0) / 100) end
     return math.max(1, n)
   end
-  -- "mats": your crafting professions (Tradekeeper), else All trade goods
+  -- "mats": your crafting professions (Tradekeeper), else All trade goods; a kind you can't use
+  -- (needs another addon) falls back to the third entry when there is one
   local function Expand(list)
     local out = {}
     for _, blk in ipairs(list) do
@@ -314,32 +356,117 @@ function ApplyPreset(key)
         end
       elseif KindOK(blk[1]) then
         out[#out + 1] = { "kind:" .. blk[1], blk[2] }
+      elseif blk[3] and KindOK(blk[3]) then
+        out[#out + 1] = { "kind:" .. blk[3], blk[2] }
       end
     end
     return out
   end
-  local made, painted = {}, 0
-  local used = {}
+  local index = {}
+  local function ZoneIndex(group)
+    if not index[group] then
+      plan.zones[#plan.zones + 1] = { group = group }
+      index[group] = #plan.zones
+    end
+    return index[group]
+  end
   local function Fill(blocks, fromBack)
     local i = fromBack and total or 1
     for _, blk in ipairs(blocks) do
-      local z = ZoneFor(l, blk[1], made)
+      local zi = ZoneIndex(blk[1])
       for _ = 1, Size(blk[2]) do
-        if i < 1 or i > total or used[i] then break end
-        l.slots[slots[i]] = z.id
-        used[i] = true
-        painted = painted + 1
+        if i < 1 or i > total or plan.at[i] then break end
+        plan.at[i] = zi
         i = i + (fromBack and -1 or 1)
       end
     end
   end
   Fill(Expand(p.front or {}), false)
   Fill(Expand(p.back or {}), true)
+  return plan
+end
+
+---Paint a plan on your bags (replaces their paint and pins; /bp learn undo puts it back).
+function ApplyPlan(plan)
+  local l = Layout()
+  undo = { key = CharKey(), zones = CopyDeep(l.zones), slots = CopyDeep(l.slots), pins = CopyDeep(l.pins), nextId = l.nextId }
+  for _, t in ipairs({ l.slots, l.pins }) do
+    for k in pairs(t) do
+      local place = SplitKey(k)
+      if place ~= nil and not IsBankPlace(place) and not IsGuildPlace(place) then t[k] = nil end
+    end
+  end
+  local slots = BagSlotList()
+  local made, ids, painted = {}, {}, 0
+  for zi, pz in ipairs(plan.zones) do
+    local z
+    if pz.group and not pz.name and not pz.rgb and not pz.also then
+      local before = #l.zones
+      z = ZoneFor(l, pz.group, made) -- reuse an area you already have for the same thing
+      if #l.zones > before then z.color = ((zi - 1) % #ZONE_COLORS) + 1 end -- the color the preview showed
+    else
+      z = ZoneFor(l, "new:" .. zi, made)
+      local what, val = (pz.group or ""):match("^(%a+):(.+)$")
+      z.kind = what == "kind" and val or nil
+      z.line = what == "prof" and (tonumber(val) or val) or nil
+      z.also = pz.also and CopyDeep(pz.also) or nil
+      z.name = pz.name
+      z.rgb = pz.rgb and { pz.rgb[1], pz.rgb[2], pz.rgb[3] } or nil
+    end
+    ids[zi] = z.id
+  end
+  for i, zi in pairs(plan.at) do
+    if slots[i] and ids[zi] then l.slots[slots[i]] = ids[zi]; painted = painted + 1 end
+  end
   l.on = true
   Print(("%s: %d of your %d bag slots painted. Tidy puts your things in (opening your bags does too). |cff999999(/bp learn undo)|r")
-    :format(p.name, painted, total))
+    :format(plan.name or "Layout", painted, #slots))
   if LayoutChanged then Safely("layout", LayoutChanged) end
   return painted
+end
+
+---Paint a ready-made layout on your bags.
+function ApplyPreset(key)
+  local plan = PlanPreset(key)
+  if not plan then return Print("No layout called " .. tostring(key) .. ".") end
+  return ApplyPlan(plan)
+end
+
+---Your bags' current paint as a plan (what you share): areas and which slots they hold, counted
+---over your bags in order. Pins and item lists stay yours.
+function PlanFromMyBags(name, text)
+  local l = Layout()
+  local slots = BagSlotList()
+  local plan = { name = name, text = text, total = #slots, zones = {}, at = {} }
+  local index = {}
+  for i, key in ipairs(slots) do
+    local zid = l.slots[key]
+    local z = zid and ZoneByID(zid, l)
+    if z then
+      if not index[z.id] then
+        local group = z.kind and ("kind:" .. z.kind) or (z.line and ("prof:" .. z.line)) or nil
+        plan.zones[#plan.zones + 1] = { group = group, name = (z.name and z.name ~= "") and z.name or nil,
+          rgb = { ZoneColor(z) }, also = z.also and CopyDeep(z.also) or nil }
+        index[z.id] = #plan.zones
+      end
+      plan.at[i] = index[z.id]
+    end
+  end
+  return plan
+end
+
+---A plan made for someone else's bags (total slots) stretched onto yours.
+function FitPlan(plan)
+  local mine = #BagSlotList()
+  local from = math.max(1, plan.total or mine)
+  if from == mine then return plan end
+  local out = { name = plan.name, text = plan.text, total = mine, zones = plan.zones, at = {} }
+  for i, zi in pairs(plan.at) do
+    local a = math.floor((i - 1) * mine / from) + 1
+    local b = math.max(a, math.floor(i * mine / from))
+    for j = a, math.min(b, mine) do out.at[j] = zi end
+  end
+  return out
 end
 
 -- /bp learn [exact] [replace] [bags] | /bp learn undo

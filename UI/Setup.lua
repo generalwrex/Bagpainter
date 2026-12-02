@@ -46,6 +46,7 @@ local function ApplyBagChoice(choice)
   if not choice or choice == "blank" then return end
   if choice == "learn" then LearnLayout({ how = "type" })
   elseif choice == "exact" then LearnLayout({ how = "exact" })
+  elseif choice == "pick" then C_Timer.After(0.2, function() Safely("layouts", ShowLayouts) end)
   else ApplyPreset(choice) end
 end
 local function Finish(tour)
@@ -125,7 +126,7 @@ local function BuildSetup()
   bhead:SetText("How do you want your bags? (Change it any time: Learn my bags or Ready-made on the panel.)")
   local choices = {}
   for _, c in ipairs(BAG_CHOICES) do choices[#choices + 1] = c end
-  for _, p in ipairs(PRESETS) do choices[#choices + 1] = { p.key, "Ready-made: " .. p.name, p.text } end
+  choices[#choices + 1] = { "pick", "Pick a ready-made layout", "See them first: the Layouts window opens after setup with a picture of each one (yours and other players' shared ones too)." }
   choices[#choices + 1] = { "blank", "Start blank", "Nothing painted. You paint it yourself." }
   w.bagButtons = {}
   for i, c in ipairs(choices) do

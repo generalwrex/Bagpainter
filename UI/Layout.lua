@@ -258,9 +258,17 @@ function AreaItemCount(z) return ItemCount(z and z.items) end
 ---What an area holds, in a few words ("Tailoring mats", "Potions and elixirs", "Only its list").
 function AreaWhat(z)
   if not z then return "" end
-  if z.line then return ProfName(z.line) .. " mats" end
-  if z.kind and AreaKind(z.kind) then return AreaKind(z.kind)[2] end
-  return ItemCount(z.items) > 0 and "Only its list" or "Keep clear"
+  local main
+  if z.line then main = ProfName(z.line) .. " mats"
+  elseif z.kind and AreaKind(z.kind) then main = AreaKind(z.kind)[2] end
+  local also = AlsoList(z)
+  if #also > 0 then
+    if not main then main = GroupName(table.remove(also, 1)) end
+    if #also == 0 then return main end
+    if #also == 1 then return main .. " + " .. GroupName(also[1]) end
+    return main .. " + " .. #also .. " more"
+  end
+  return main or (ItemCount(z.items) > 0 and "Only its list" or "Keep clear")
 end
 
 -- your professions (from Tradekeeper), in its order, plus anything an area already uses
@@ -304,8 +312,53 @@ local function FillWhatMenu(root, z)
   end
   root:CreateDivider()
   root:CreateRadio("Only its list (or keep clear)", function() return not z.line and not z.kind end, function()
-    Safely("area what", function() z.line = nil; z.kind = nil; LayoutChanged() end)
+    Safely("area what", function() z.line = nil; z.kind = nil; z.also = nil; LayoutChanged() end)
   end)
+  -- one area for several things: tick more kinds or professions
+  root:CreateDivider()
+  local more = root:CreateButton("Also holds (combine)" .. (#AlsoList(z) > 0 and (" (" .. #AlsoList(z) .. ")") or ""))
+  more:CreateTitle("This area also takes")
+  local function Toggle(group)
+    return function()
+      Safely("area what", function()
+        z.also = z.also or {}
+        z.also[group] = (not z.also[group]) or nil
+        if not next(z.also) then z.also = nil end
+        LayoutChanged()
+      end)
+      return MenuResponse and MenuResponse.Refresh
+    end
+  end
+  for _, line in ipairs(profs) do
+    if z.line ~= line then
+      local g = "prof:" .. line
+      more:CreateCheckbox(ProfName(line) .. " mats", function() return z.also and z.also[g] and true or false end, Toggle(g))
+    end
+  end
+  for _, k in ipairs(AreaKindsAvailable()) do
+    if z.kind ~= k[1] then
+      local g = "kind:" .. k[1]
+      more:CreateCheckbox(k[2], function() return z.also and z.also[g] and true or false end, Toggle(g))
+    end
+  end
+end
+
+---Combine another area into this one (its slots and what it holds)
+local function FillCombineMenu(root, z)
+  local others = {}
+  for _, o in ipairs(EditLayout().zones) do if o.id ~= z.id then others[#others + 1] = o end end
+  if #others == 0 then return end
+  local m = root:CreateButton("Combine with")
+  m:CreateTitle("Merge into " .. ZoneLabel(z))
+  for _, o in ipairs(others) do
+    m:CreateButton(ZoneLabel(o) .. " |cff999999(" .. ZoneSize(o.id) .. " slots)|r", function()
+      Safely("combine", function()
+        CombineAreas(z, o)
+        Print(ZoneLabel(o) .. " is now part of " .. ZoneLabel(z) .. ".")
+        LayoutChanged()
+      end)
+    end)
+  end
 end
 
 ---The "What goes here" menu for the picked area.
@@ -472,6 +525,7 @@ function FillAreaMenu(root, z)
   root:CreateCheckbox("Sort A-Z", function() return z.sortAZ and true or false end, function()
     Safely("area", ToggleAreaAZ, z)
   end)
+  FillCombineMenu(root, z)
   if next(z.exclude or {}) then
     local out = root:CreateButton("Kept out (" .. ItemCount(z.exclude) .. ")")
     out:CreateTitle("Click to let one back in")

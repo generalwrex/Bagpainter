@@ -9,7 +9,8 @@ local HELP = {
   "/bp layout  the grid: our own bag to paint on (any bag, even closed)",
   "/bp tidy  put things in their painted spots",
   "/bp learn  paint your bags the way they're sorted now (exact = pin every item, replace, undo)",
-  "/bp preset <basics|crafter|gatherer|adventurer>  a ready-made layout for your bags",
+  "/bp layouts  ready-made and shared layouts, with a picture of your bags (share yours: /bp share)",
+  "/bp preset <name>  use a ready-made layout (/bp preset lists them)",
   "/bp vendor  what's in your To vendor / To destroy areas",
   "/bp tour  a short tour of the painting panel",
   "/bp setup  the first-open setup again",
@@ -32,6 +33,8 @@ _G.SlashCmdList.BAGPAINTER = function(msg)
       C_Timer.After(0.3, function() Safely("tour", StartPaintTour) end)
     elseif cmd == "setup" then ShowSetup()
     elseif cmd == "learn" then LearnCommand((msg or ""):match("^%s*%S+%s*(.-)%s*$"))
+    elseif cmd == "layouts" or cmd == "presets" then ShowLayouts()
+    elseif cmd == "share" then ShowLayouts("mine")
     elseif cmd == "preset" then
       local key = ((msg or ""):match("^%s*%S+%s*(%S*)") or ""):lower()
       if key == "" then

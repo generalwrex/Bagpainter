@@ -40,6 +40,7 @@ DEFAULTS = {
   bagTab = true,           -- a Bag Painter tab off the side of your bag window
   slotTips = true,         -- hovering a bag slot shows its area and pin (empty slots too)
   learnLootJunk = true,    -- Learn my bags makes the slots loot lands in first your junk area
+  share = true,            -- shared layouts: send yours, see everyone's (Layouts window)
   minimapButton = true,    -- the minimap button (click paints, Shift-click grid, right-click options)
   theme = "classic",
   showErrors = false,
@@ -125,7 +126,7 @@ end
 -- Settings: shared by every character (in db), or this character's own copy when "This
 -- character's own settings" is ticked (MySettings().ownSettings; its copy starts from the shared
 -- ones). Layouts are always per character; account data (guild layouts, marks, errors) stays shared.
-SETTING_KEYS = { "tidyAfterCleanup", "autoTidyLoot", "autoTidyBags", "autoTidyBank", "paintAdvanced", "vendorAsk", "bagCategories", "moduleMarks", "minimapButton", "minimapAngle", "bagTab", "slotTips", "learnLootJunk", "theme", "showErrors", "setupDone", "tourSeen" }
+SETTING_KEYS = { "tidyAfterCleanup", "autoTidyLoot", "autoTidyBags", "autoTidyBank", "paintAdvanced", "vendorAsk", "bagCategories", "moduleMarks", "minimapButton", "minimapAngle", "bagTab", "slotTips", "learnLootJunk", "share", "theme", "showErrors", "setupDone", "tourSeen" }
 function Settings()
   if not db then return DEFAULTS end
   local s = MySettings()

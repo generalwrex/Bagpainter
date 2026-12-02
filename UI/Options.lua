@@ -11,6 +11,7 @@ local OPTIONS = {
   { "autoTidyBags", "Tidy when you open your bags", "Opening your bags puts things where you painted them." },
   { "autoTidyBank", "Tidy at the bank", "Opening the bank puts things where you painted them, in the bank and in your bags." },
   { "paintAdvanced", "Advanced painting", "Off (Simple): the painting panel shows just your areas, Learn my bags and Tidy. On: every brush, area names and lists, A-Z, the layout switches, the grid and Copy from. The panel has the same switch." },
+  { "share", "Share layouts", "The Layouts window's Shared tab: see the bag layouts other players share (guild, group and everyone on your faction), vote on them, and share yours. Off: nothing is sent or received." },
   { "learnLootJunk", "Learn: loot lands in junk", "Learn my bags makes the first 8 empty slots, where new loot shows up, your gray junk area. Tidy then takes anything that isn't junk to its own spot." },
   { "tidyAfterCleanup", "Clean Up Bags runs Tidy", "After the game's Clean Up Bags (or the bank's), Tidy puts your painted areas and pinned items back. Only with your layout on." },
   { "moduleMarks", "Vendor areas", "To vendor and To destroy areas, and the vendor list at vendors. Off: those area types and the list go away." },
@@ -36,7 +37,7 @@ local function Build()
   if w.SetTitle then w:SetTitle("Bag Painter Settings") end
   if w.SetPortraitToAsset then w:SetPortraitToAsset(ICON)
   elseif w.SetPortraitTextureRaw then w:SetPortraitTextureRaw(ICON) end
-  w:SetSize(440, 540)
+  w:SetSize(440, 590)
   w:SetPoint("CENTER")
   TopWindow(w)
   w:SetMovable(true)

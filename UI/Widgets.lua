@@ -110,6 +110,7 @@ function ToggleRow(parent, key, label, tip, onChange)
   local stripe = row:CreateTexture(nil, "BACKGROUND")
   stripe:SetAllPoints()
   themed.stripes[stripe] = true
+  row.stripe = stripe
   local hl = row:CreateTexture(nil, "HIGHLIGHT")
   hl:SetAllPoints()
   hl:SetColorTexture(1, 1, 1, 0.08)

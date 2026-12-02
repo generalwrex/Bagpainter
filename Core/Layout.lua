@@ -235,6 +235,64 @@ function ZoneWants(z, id)
   if z.line then
     for _, line in ipairs(ProfsFor(id)) do if line == z.line then return RANK_PROF end end
   end
+  -- a combined area also holds more kinds or professions' mats (z.also = { ["kind:herbs"] = true,
+  -- ["prof:171"] = true })
+  if z.also and next(z.also) then
+    local profs
+    for group in pairs(z.also) do
+      local what, val = group:match("^(%a+):(.+)$")
+      if what == "kind" and KindWants(val, id) then return RANK_PROF end
+      if what == "prof" then
+        profs = profs or ProfsFor(id)
+        for _, line in ipairs(profs) do if tostring(line) == val then return RANK_PROF end end
+      end
+    end
+  end
+end
+
+---What a group ("kind:herbs", "prof:171") is called
+function GroupName(group)
+  local what, val = tostring(group or ""):match("^(%a+):(.+)$")
+  if what == "kind" then return kindByKey[val] and kindByKey[val][2] or val end
+  if what == "prof" then return ProfName(tonumber(val) or val) .. " mats" end
+  return tostring(group)
+end
+
+---The groups an area holds besides its main one, sorted by name
+function AlsoList(z)
+  local list = {}
+  for group in pairs(z and z.also or {}) do list[#list + 1] = group end
+  table.sort(list, function(a, b) return GroupName(a) < GroupName(b) end)
+  return list
+end
+
+---Merge area `from` into `into`: its slots, what it holds, its list and keep-outs. `from` is deleted.
+function CombineAreas(into, from)
+  if not (into and from) or into.id == from.id then return end
+  into.also = into.also or {}
+  local function Add(group)
+    if not group then return end
+    local mine = (into.kind and "kind:" .. into.kind) or (into.line and "prof:" .. into.line)
+    if group ~= mine then into.also[group] = true end
+  end
+  if not into.kind and not into.line then
+    -- a list-only area takes the other one's main kind as its own
+    into.kind, into.line = from.kind, from.line
+  else
+    Add(from.kind and "kind:" .. from.kind)
+    Add(from.line and "prof:" .. from.line)
+  end
+  for group in pairs(from.also or {}) do Add(group) end
+  if not next(into.also) then into.also = nil end
+  into.items = into.items or {}
+  for id in pairs(from.items or {}) do into.items[id] = true end
+  if from.exclude then
+    into.exclude = into.exclude or {}
+    for id in pairs(from.exclude) do into.exclude[id] = true end
+  end
+  local l = EditLayout()
+  for key, zid in pairs(l.slots) do if zid == from.id then l.slots[key] = into.id end end
+  DeleteZone(from.id)
 end
 
 -- The item has a home (a pin, or an area that wants it). side: "bank" or "bags" for only

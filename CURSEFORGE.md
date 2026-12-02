@@ -6,12 +6,13 @@ I wanted my bags to stay the way I set them up, so I made this. You paint where 
 
 Open your bags and type /bp (or set a key in Key Bindings). A little panel shows up in the middle of the screen. Pick an area and click or drag over your bag slots. That's it.
 
-Already have your bags the way you like them? Hit **Learn my bags** and it paints them as they are, nothing moves. The slots where loot lands become your junk area, so new loot shows up there and Tidy sorts it out. Don't want to paint at all? Pick a ready-made layout (Just the basics, Crafter, Gatherer, Adventurer).
+Already have your bags the way you like them? Hit **Learn my bags** and it paints them as they are, nothing moves. The slots where loot lands become your junk area, so new loot shows up there and Tidy sorts it out. Don't want to paint at all? Open **Layouts** and pick one: 13 ready-made ones, plus the layouts other players share, each shown on your own bags before you use it. Thumbs up the good ones so they rise to the top, and share yours.
 
 ## What you can paint
 
 * **Areas for anything**: cloth, leather, metal, herbs and other mats by type, potions and elixirs, food and drink, bandages, oils, scrolls, quest items, gear, recipes, keys, gray junk, and a profession's mats if you use Tradekeeper
 * **Your own lists**: an area for exactly the items you pick
+* **Combined areas**: one area for several things (herbs and cloth together), or merge two areas
 * **Pins**: one item in one exact slot, always
 * **Move to pin**: switch to Move, move things around like normal, and wherever you drop something it gets pinned there
 * **Keep clear**: an empty area keeps those slots free for loot
