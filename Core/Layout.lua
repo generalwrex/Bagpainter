@@ -313,13 +313,24 @@ end
 -- One rearranging move: something in a worse spot than it could be moves to a better one on
 -- the same side (its pin, its area, or out of an area it doesn't belong in). Your bags always,
 -- the bank when it's open. Only ever moves an item to a strictly better slot, so it finishes.
--- Returns true if it moved, "wait" if items are still locked.
+-- Returns true if it moved, "wait" if the only moves left touch items still locked.
+-- A slot that's locked (a move on its way) or already used this tick (run.reserved, cleared by
+-- the mover every tick) is skipped, not waited on, so several moves can go out per tick.
+local function Busy(bag, slot)
+  local r = run.reserved
+  return (r and r[bag .. ":" .. slot]) or IsLocked(bag, slot)
+end
+local function Reserve(bag, slot)
+  run.reserved = run.reserved or {}
+  run.reserved[bag .. ":" .. slot] = true
+end
 function RearrangeStep(force)
   local l = Layout()
   if not (l.on and (l.rearrange or force)) then return end
   run.layoutTries = run.layoutTries or {}
   local sides = { { list = BagIDs(), free = BagIDs(), name = "bags" } }
   if bankOpen then sides[2] = { list = AllBankIDs(), free = DepositBankIDs(), name = "bank" } end
+  local waiting = false
   for _, side in ipairs(sides) do
     for _, bag in ipairs(side.list) do
       local place = PlaceOf(bag)
@@ -331,19 +342,27 @@ function RearrangeStep(force)
           -- items with a home on this side get pulled in; anything sitting in a painted
           -- area it doesn't belong to gets moved out
           if rank < RANK_PIN and (rank == RANK_WRONG or (rank < RANK_LISTED and HasHome(id, side.name))) then
-            local dBag, dSlot, room = LayoutDest(id, side.free, { normal = true, special = true }, bag, slot, rank + 1)
-            if dBag then
-              if IsLocked(bag, slot) then return "wait" end
-              run.layoutTries[key] = (run.layoutTries[key] or 0) + 1
-              MoveItem(bag, slot, dBag, dSlot, room)
-              return true
+            if Busy(bag, slot) then
+              waiting = true
+            else
+              local dBag, dSlot, room = LayoutDest(id, side.free, { normal = true, special = true }, bag, slot, rank + 1)
+              if dBag and Busy(dBag, dSlot) then
+                waiting = true
+              elseif dBag then
+                run.layoutTries[key] = (run.layoutTries[key] or 0) + 1
+                Reserve(bag, slot); Reserve(dBag, dSlot)
+                MoveItem(bag, slot, dBag, dSlot, room)
+                return true
+              end
             end
           end
         end
       end
     end
   end
-  return SortStep(sides)
+  local res = SortStep(sides)
+  if not res and waiting then return "wait" end
+  return res
 end
 
 -- A-Z: areas with sortAZ on keep their items in name order (slot order: your bags in order,
@@ -378,11 +397,12 @@ function SortStep(sides)
             for j = i + 1, #slots do
               local t = slots[j]
               if GetItemIDAt(t.bag, t.slot) == want then
-                if IsLocked(t.bag, t.slot) or IsLocked(s.bag, s.slot) then return "wait" end
+                if Busy(t.bag, t.slot) or Busy(s.bag, s.slot) then return "wait" end
                 local key = SlotKey(PlaceOf(s.bag), s.slot)
                 run.layoutTries = run.layoutTries or {}
                 if (run.layoutTries["az" .. key] or 0) >= 3 then break end
                 run.layoutTries["az" .. key] = (run.layoutTries["az" .. key] or 0) + 1
+                Reserve(t.bag, t.slot); Reserve(s.bag, s.slot)
                 MoveItem(t.bag, t.slot, s.bag, s.slot)
                 return true
               end

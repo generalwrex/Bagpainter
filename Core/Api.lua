@@ -29,6 +29,7 @@ function api.HasHome(...) return HasHome(...) end
 function api.RearrangeStep(force, ctx, bankIsOpen)
   local mine, open = run, bankOpen
   run = ctx or run or {}
+  run.reserved = nil -- one call = one tick for the caller; locks cover moves still on their way
   if bankIsOpen ~= nil then bankOpen = bankIsOpen end
   local ok, res = pcall(RearrangeStep, force)
   run, bankOpen = mine, open
