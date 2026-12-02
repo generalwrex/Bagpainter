@@ -163,6 +163,9 @@ function LayoutApplyOnBag(place, slot, how)
 end
 
 function Apply(tab, slot, how)
+  if IsGuildPlace(tab) and not CanEditGuild() then
+    return Print("The guild bank layout is locked by the GM.")
+  end
   -- Move is for your real bags (in the grid it paints a slot); Eraser clears slot by slot
   if brush == "move" or brush == "erase" then
     local was = brush
@@ -501,12 +504,9 @@ local function BuildItemsPopup()
   p:SetToplevel(true)
   p:EnableMouse(true)
   p:SetClampedToScreen(true)
-  if p.SetBackdrop then
-    p:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    p:SetBackdropColor(0.05, 0.05, 0.06, 0.98)
-    p:SetBackdropBorderColor(1, 0.82, 0, 1)
-  end
+  themed.panels[p] = true
+  themed.roots[p] = true
+  SkinPanel(p)
   p:Hide()
   tinsert(UISpecialFrames, "BagpainterAreaItems")
   p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -679,6 +679,7 @@ local function BuildItemsPopup()
     end
     self.empty:SetShown(#list == 0)
   end
+  if ApplyTheme then Safely("theme", ApplyTheme) end
   return p
 end
 

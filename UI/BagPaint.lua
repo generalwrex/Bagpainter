@@ -98,6 +98,7 @@ local overlays, byButton = {}, {}
 local held -- "paint" | "erase" while a mouse button is down
 local banner, ticker, lastScan = nil, nil, 0
 local lastTarget -- painting the guild bank at the last look (follows the guild bank opening/closing)
+local userPicked -- you picked My bags / Guild bank with the button: stop following the guild bank
 
 function BagPainting() return painting end
 -- the overlay sitting on a bag button (tools and tests)
@@ -530,6 +531,16 @@ function RefreshBanner()
   local z = sel and ZoneByID(sel)
   local guild = PaintingGuild()
   b.text:SetText(BannerText())
+  -- under the title: what a click does right now
+  local status
+  if LayoutMode() == "delete" then status = "|cffff6060Deleting:|r click or drag over slots to clear them"
+  elseif brush == "pin" then status = "Pinning: click a slot to keep what's in it there"
+  elseif brush == "move" then status = "Moving: move things like normal, they stay where you drop them"
+  elseif z then
+    local r, g, bl = ZoneColor(z)
+    status = ("Painting |cff%02x%02x%02x%s|r"):format(math.floor(r * 255), math.floor(g * 255), math.floor(bl * 255), ZoneLabel(z))
+  else status = "Make an area first: click |cffffd100+ New area|r" end
+  b.status:SetText(status)
   -- the guild bank (GM and officers): switch between it and your own bags
   b.target:SetShown(CanPaintGuild())
   b.target:SetText(guild and "My bags" or "Guild bank")
@@ -630,8 +641,12 @@ function RefreshBanner()
   b.guildNote:SetShown(guild)
   if guild then
     local gl = GuildLayout()
-    b.guildNote:SetText("Shared with your guild's officers who have Bag Painter." ..
-      ((gl.by and gl.rev > 0) and ("  Last change: " .. gl.by .. ".") or ""))
+    if gl.locked and not IsGM() then
+      b.guildNote:SetText("|cffff8040Locked by the GM:|r you can look and Tidy, not change it.")
+    else
+      b.guildNote:SetText((gl.locked and "Locked (only you change it). " or "Shared with your guild's officers who have Bag Painter.") ..
+        ((gl.by and gl.rev > 0) and ("  Last change: " .. gl.by .. ".") or ""))
+    end
   end
   b.tidy:SetText(guild and "Tidy tab" or "Tidy")
   b.tidy:SetEnabled(guild or (LayoutOn() and true or false))
@@ -684,12 +699,10 @@ local function Banner()
   b:SetScript("OnDragStart", b.StartMoving)
   b:SetScript("OnDragStop", b.StopMovingOrSizing)
   b:SetClampedToScreen(true)
-  if b.SetBackdrop then
-    b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    b:SetBackdropColor(0.05, 0.05, 0.07, 0.95)
-    b:SetBackdropBorderColor(1, 0.82, 0, 1)
-  end
+  -- Classic or Modern like our other windows (the backdrop here, the buttons in ApplyTheme)
+  themed.panels[b] = true
+  themed.roots[b] = true
+  SkinPanel(b)
   b.below = {} -- { frame, point, relPoint, x, y }: moved down when the chips need a third row
   local function Below(f, point, relPoint, x, y)
     b.below[#b.below + 1] = { f, point, relPoint, x, y }
@@ -697,10 +710,18 @@ local function Banner()
   end
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("TOP", 0, -12)
-  b.help = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  b.help:SetPoint("TOP", b.text, "BOTTOM", 0, -6)
+  b.text:SetWidth(PANEL_W - 230) -- between the My bags / Guild bank button and Simple / ?
+  b.text:SetWordWrap(false)
+  -- under the title: what you're painting right now
+  b.status = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  b.status:SetPoint("TOP", b.text, "BOTTOM", 0, -4)
+  b.status:SetWidth(PANEL_W - 30)
+  b.status:SetWordWrap(false)
+  b.help = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  b.help:SetPoint("TOP", b.status, "BOTTOM", 0, -3)
   b.help:SetWidth(PANEL_W - 30)
-  b.help:SetText("Left-click or drag over your bag slots to paint, double-click to clear. Right-click a slot or an area for more.\nEsc or Done when you're finished.")
+  b.help:SetWordWrap(false)
+  b.help:SetText("Click or drag to paint, double-click to clear, right-click for more. Esc or Done when you're finished.")
 
   -- area chips: click picks it, right-click = everything about it
   b.chips = {}
@@ -887,12 +908,18 @@ local function Banner()
   Below(b.guildNote, "TOP", "TOP", 0, -212)
   b.guildNote:Hide()
   b.target = SmallButton(b, "Guild bank", 90, function()
+    userPicked = true
     SetPaintTarget(PaintingGuild() and "bags" or "guild")
     ResetAreaSelection()
     RefreshTarget()
+    -- away from the guild bank its grid is the bag you paint on
+    if PaintingGuild() and not GuildBankOpen() then
+      local lw = LayoutWindow and LayoutWindow()
+      if not (lw and lw:IsShown()) then ToggleLayout() end
+    end
   end, function(t)
     t:AddLine("Your bags or the guild bank")
-    t:AddLine("GM and officers can paint the guild bank too. Its layout is shared with the other officers who have Bag Painter, and Tidy works on the open tab.", 1, 1, 1, true)
+    t:AddLine("GM and officers can paint the guild bank too, even away from it (in the grid, as you last saw it). Its layout is shared with the other officers who have Bag Painter. Tidy works on the open tab at the guild bank.", 1, 1, 1, true)
   end, 22)
   b.target:SetPoint("TOPLEFT", 8, -8)
   b.target:Hide()
@@ -954,23 +981,21 @@ local function Banner()
   end)
   b:Hide()
   banner = b
+  if ApplyTheme then Safely("theme", ApplyTheme) end
   return b
 end
 
 function BannerText()
-  local sel, brush = LayoutSelection()
-  local z = sel and ZoneByID(sel)
-  if brush == "pin" then return "Bag Painter: pinning items" end
-  if brush == "move" then return "Bag Painter: move things, they stay where you drop them" end
-  local where = PaintingGuild() and " in the guild bank" or ""
-  return z and ("Bag Painter: painting " .. ZoneLabel(z) .. where) or ("Bag Painter: make an area first (+ New area)" .. where)
+  -- the panel's title: just the name (what you're painting is on the line under the brushes)
+  return PaintingGuild() and "Bag Painter: guild bank" or "Bag Painter"
 end
 
 -- withGrid: opened together with the grid, so the panel stays up even when the bags
 -- themselves can't be painted (the grid is the bag then)
 function StartBagPaint(withGrid)
   if InCombatLockdown() then return Print("After combat.") end
-  local guild = CanPaintGuild()
+  local guild = AtGuildBank()
+  userPicked = false
   SetPaintTarget(guild and "guild" or "bags")
   -- other areas when it switches between your bags and the guild bank (keep your pick otherwise)
   if (lastTarget or false) ~= PaintingGuild() then ResetAreaSelection() end
@@ -1018,7 +1043,11 @@ function StartBagPaint(withGrid)
       for _, o in ipairs(overlays) do
         if o:IsShown() and not (o.button and o.button:IsVisible()) then o:Hide(); stale = true end
       end
-      -- the guild bank opened or closed while painting: follow it
+      -- the guild bank opened or closed while painting: follow it (until you pick with the button)
+      if not userPicked then
+        local want = AtGuildBank() and "guild" or "bags"
+        if want ~= PaintTarget() then SetPaintTarget(want) end
+      end
       if PaintingGuild() ~= lastTarget then
         if not CanPaintGuild() then SetPaintTarget("bags") end
         ResetAreaSelection()

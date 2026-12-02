@@ -178,8 +178,28 @@ function SkinWindow(frame)
   if type(title) == "table" and title.SetTextColor then title:SetTextColor(pal.title[1], pal.title[2], pal.title[3]) end
 end
 
+-- Our own backdrop panels (the painting panel, the item list): Classic = dark with the gold
+-- tooltip edge, Modern = flat slate with a thin border
+themed.panels = themed.panels or {}
+function SkinPanel(frame)
+  if not frame.SetBackdrop then return end
+  local pal = Palette()
+  if pal.flat then
+    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    frame:SetBackdropColor(pal.background[1], pal.background[2], pal.background[3], 0.97)
+    local c = pal.border or pal.edgeOff
+    frame:SetBackdropBorderColor(c[1], c[2], c[3], 1)
+  else
+    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+      edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+    frame:SetBackdropColor(0.05, 0.05, 0.07, 0.95)
+    frame:SetBackdropBorderColor(1, 0.82, 0, 1)
+  end
+end
+
 function ApplyTheme()
   local pal = Palette()
+  for frame in pairs(themed.panels) do Safely("theme panel", SkinPanel, frame) end
   for frame in pairs(themed.windows) do Safely("theme window", SkinWindow, frame) end
   for base in pairs(themed.bases) do ColorTex(base, pal.background) end
   for _, sec in pairs(themed.sections) do

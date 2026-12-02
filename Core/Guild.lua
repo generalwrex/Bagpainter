@@ -25,6 +25,26 @@ function GuildKey()
   return name .. "-" .. realm
 end
 
+-- The guild master's name, from the roster (rank 0)
+function GuildLeaderName()
+  for i = 1, (GetNumGuildMembers and GetNumGuildMembers() or 0) do
+    local name, _, rankIndex = GetGuildRosterInfo(i)
+    if rankIndex == 0 and name then return Ambiguate and Ambiguate(name, "none") or name end
+  end
+end
+local function SameName(a, b)
+  if not (a and b) then return false end
+  local function Short(n) return (Ambiguate and Ambiguate(n, "none") or n):lower() end
+  return Short(a) == Short(b)
+end
+-- db.testAsGM (/bp guild testgm): your client acts as the GM, to try the GM's buttons and
+-- commands; other officers still only take lock/push/reset from the real GM
+function IsGM() return ((IsGuildLeader and IsGuildLeader()) or (db and db.testAsGM)) and true or false end
+
+-- Locked by the GM: officers can look and Tidy, only the GM changes it
+function GuildLocked() return GuildLayout().locked and true or false end
+function CanEditGuild() return not GuildLocked() or IsGM() end
+
 -- GM and officers (whatever the guild's ranks call them, the game knows)
 function IsOfficer()
   if not (IsInGuild and IsInGuild()) then return false end
@@ -52,9 +72,11 @@ function GuildBankOpen()
   return (f and f:IsShown()) and true or false
 end
 
--- What the painting panel works on: "bags" (yours) or "guild" (only officers, guild bank open)
+-- What the painting panel works on: "bags" (yours) or "guild" (GM and officers). The guild's
+-- layout can be painted anywhere (the grid shows its tabs as last seen); Tidy needs the guild bank.
 local paintTarget = "bags"
-function CanPaintGuild() return GuildBankOpen() and IsOfficer() end
+function CanPaintGuild() return IsOfficer() and GuildKey() ~= nil end
+function AtGuildBank() return GuildBankOpen() and IsOfficer() end
 function PaintingGuild() return paintTarget == "guild" and CanPaintGuild() end
 function SetPaintTarget(t)
   paintTarget = (t == "guild") and "guild" or "bags"
@@ -69,16 +91,28 @@ function LayoutOf(place) return IsGuildPlace(place) and GuildLayout() or Layout(
 ------------------------------------------------------------------------
 -- The guild bank's slots
 ------------------------------------------------------------------------
-function GuildTabCount() return (GetNumGuildBankTabs and GetNumGuildBankTabs()) or 0 end
+-- tab count, names and icons as last seen at the guild bank (for painting it away from the bank)
+local function TabsSeen()
+  local key = GuildKey()
+  if not key then return {} end
+  db.guildTabs = db.guildTabs or {}
+  db.guildTabs[key] = db.guildTabs[key] or {}
+  return db.guildTabs[key]
+end
+function GuildTabCount()
+  local n = GuildBankOpen() and GetNumGuildBankTabs and GetNumGuildBankTabs() or 0
+  return (n > 0) and n or (TabsSeen().n or 0)
+end
 function CurrentGuildTab() return GetCurrentGuildBankTab and GetCurrentGuildBankTab() end
 
 function GuildTabName(tab)
   local name = GetGuildBankTabInfo and GetGuildBankTabInfo(tab)
+  if not name or name == "" then name = (TabsSeen()[tab] or {}).name end
   return (name and name ~= "") and ("Guild: " .. name) or ("Guild tab " .. tostring(tab))
 end
 function GuildTabIcon(tab)
   local _, icon = GetGuildBankTabInfo and GetGuildBankTabInfo(tab)
-  return icon or "Interface\\Icons\\INV_Misc_Bag_10"
+  return icon or (TabsSeen()[tab] or {}).icon or "Interface\\Icons\\INV_Misc_Bag_10"
 end
 
 -- The item in a guild bank slot: live for the open tab, else what you saw there last
@@ -114,6 +148,13 @@ function SnapshotGuildTab()
     t[slot] = link and LinkID(link) or nil
   end
   db.guildSeen[key][tab] = t
+  -- the tabs themselves, for the grid away from the bank
+  local seen = TabsSeen()
+  seen.n = GetNumGuildBankTabs and GetNumGuildBankTabs() or seen.n
+  for i = 1, seen.n or 0 do
+    local name, icon = GetGuildBankTabInfo(i)
+    if name then seen[i] = { name = name, icon = icon } end
+  end
 end
 
 ------------------------------------------------------------------------
@@ -226,6 +267,7 @@ end
 -- The layout as one line of text: areas, painted slots (as ranges per area and tab), pins
 function EncodeGuildLayout(l)
   local recs = { "n," .. (l.nextId or 1) }
+  if l.locked then recs[#recs + 1] = "k,1" end
   for _, z in ipairs(l.zones) do
     recs[#recs + 1] = table.concat({ "z", z.id, z.color or 1, z.line or "", z.kind or "", z.sortAZ and 1 or 0,
       Clean(z.name), IdList(z.items), IdList(z.exclude) }, ",")
@@ -263,7 +305,9 @@ function DecodeGuildLayout(text)
   for rec in (text .. "~"):gmatch("(.-)~") do
     local f = {}
     for v in (rec .. ","):gmatch("(.-),") do f[#f + 1] = v end
-    if f[1] == "n" then
+    if f[1] == "k" then
+      l.locked = (f[2] == "1") or nil
+    elseif f[1] == "n" then
       l.nextId = tonumber(f[2]) or 1
     elseif f[1] == "z" and tonumber(f[2]) then
       local z = { id = tonumber(f[2]), color = tonumber(f[3]) or 1, line = tonumber(f[4]),
@@ -301,13 +345,14 @@ local function Send(msg)
   end)
 end
 
-local function SendLayout()
+-- force: the GM's copy replaces everyone's, whatever version they have
+local function SendLayout(force)
   local l = GuildLayout()
   if not (IsOfficer() and GuildKey()) then return end
   local text = EncodeGuildLayout(l)
   local n = math.max(1, math.ceil(#text / CHUNK))
   for i = 1, n do
-    Send(("L^%d^%d^%d^%s"):format(l.rev, n, i, text:sub((i - 1) * CHUNK + 1, i * CHUNK)))
+    Send(("L^%d^%d^%d^%s^%s"):format(l.rev, n, i, force and "F" or "-", text:sub((i - 1) * CHUNK + 1, i * CHUNK)))
   end
 end
 
@@ -338,6 +383,14 @@ local editTicker = C_Timer.NewTicker(2, function()
     local l = GuildLayout()
     local text = EncodeGuildLayout(l)
     if baseline[key] == nil then baseline[key] = text return end
+    if text ~= baseline[key] and not CanEditGuild() then
+      -- locked by the GM: put it back the way it was
+      local old = DecodeGuildLayout(baseline[key])
+      l.zones, l.slots, l.pins, l.nextId, l.locked = old.zones, old.slots, old.pins, old.nextId, old.locked
+      Print("The guild bank layout is locked by the GM.")
+      if PaintingGuild() and LayoutChanged then LayoutChanged() end
+      return
+    end
     if text ~= baseline[key] then
       baseline[key] = text
       l.rev = math.max((l.rev or 0) + 1, GetServerTime and GetServerTime() or 0)
@@ -347,6 +400,56 @@ local editTicker = C_Timer.NewTicker(2, function()
     end
   end)
 end)
+
+local function Bump()
+  local l, key = GuildLayout(), GuildKey()
+  l.rev = math.max((l.rev or 0) + 1, GetServerTime and GetServerTime() or 0)
+  l.by = PlayerFullName and PlayerFullName() or UnitName("player")
+  baseline[key or ""] = EncodeGuildLayout(l)
+end
+
+---/bp guild [lock | unlock | push | reset]: the guild bank layout (lock/unlock/push/reset are the GM's)
+function GuildCommand(arg)
+  arg = (arg or ""):lower()
+  if not GuildKey() then return Print("You're not in a guild.") end
+  if not IsOfficer() then return Print("The guild bank layout is for the GM and officers.") end
+  local l = GuildLayout()
+  if arg == "" or arg == "status" then
+    local areas = #l.zones
+    local painted = 0
+    for _ in pairs(l.slots) do painted = painted + 1 end
+    Print(("Guild bank layout: %d areas, %d painted slots, %s%s."):format(areas, painted,
+      l.locked and "locked by the GM" or "not locked", l.by and (", last change by " .. l.by) or ""))
+    Print("GM: " .. (GuildLeaderName() or "?") .. (db.testAsGM and " (you're testing as the GM)" or "") ..
+      ". GM commands: /bp guild lock, unlock, push, reset. Test them: /bp guild testgm.")
+    return
+  end
+  if arg == "testgm" then
+    db.testAsGM = not db.testAsGM or nil
+    Print(db.testAsGM and "Test: you act as the GM on your screen (other officers still only listen to the real GM). /bp guild testgm again to stop."
+      or "Test GM off.")
+    if PaintingGuild() and LayoutChanged then LayoutChanged() end
+    return
+  end
+  if not IsGM() then return Print("Only the GM can do that. (/bp guild testgm to try it as the GM)") end
+  if arg == "lock" then
+    l.locked = true; Bump(); SendLayout(true)
+    Print("Guild bank layout locked: officers can look and Tidy, only you change it.")
+  elseif arg == "unlock" then
+    l.locked = nil; Bump(); SendLayout(true)
+    Print("Guild bank layout unlocked: officers can change it again.")
+  elseif arg == "push" then
+    Bump(); SendLayout(true)
+    Print("Sent your guild bank layout to the officers online; it replaces theirs.")
+  elseif arg == "reset" then
+    l.zones, l.slots, l.pins, l.nextId = {}, {}, {}, 1
+    Bump(); SendLayout(true)
+    Print("Guild bank layout cleared for everyone.")
+  else
+    Print("Use /bp guild, or (GM) /bp guild lock, unlock, push, reset.")
+  end
+  if PaintingGuild() and LayoutChanged then LayoutChanged() end
+end
 
 local incoming = {}
 local function Receive(msg, from)
@@ -361,11 +464,13 @@ local function Receive(msg, from)
       Hello()                                -- theirs is newer: ask for it
     end
   elseif kind == "L" then
-    local rev, n, i, part = msg:match("^L%^(%d+)%^(%d+)%^(%d+)%^(.*)$")
+    local rev, n, i, flag, part = msg:match("^L%^(%d+)%^(%d+)%^(%d+)%^([F%-])%^(.*)$")
     rev, n, i = tonumber(rev), tonumber(n), tonumber(i)
     if not (rev and n and i and n <= 60) then return end
+    local fromGM = SameName(from, GuildLeaderName())
+    local force = flag == "F" and fromGM   -- only the GM can replace everyone's copy
     if rev >= l.rev then heardRev = math.max(heardRev, rev) end
-    if rev <= l.rev then return end
+    if rev <= l.rev and not force then return end
     local id = from .. "^" .. rev
     local buf = incoming[id] or { n = n, got = 0, parts = {} }
     incoming[id] = buf
@@ -373,7 +478,10 @@ local function Receive(msg, from)
     if buf.got < buf.n then return end
     incoming[id] = nil
     local new = DecodeGuildLayout(table.concat(buf.parts))
-    l.zones, l.slots, l.pins, l.nextId = new.zones, new.slots, new.pins, math.max(new.nextId, l.nextId or 1)
+    -- locked: nobody but the GM unlocks it or changes it (a locked copy passed along is fine)
+    if l.locked and not fromGM and not new.locked then return end
+    l.zones, l.slots, l.pins, l.locked = new.zones, new.slots, new.pins, new.locked
+    l.nextId = force and new.nextId or math.max(new.nextId, l.nextId or 1)
     l.rev, l.by = rev, from
     baseline[GuildKey() or ""] = EncodeGuildLayout(l)
     if PaintingGuild() and LayoutChanged then LayoutChanged() end
@@ -394,6 +502,8 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
       if not from or from == me then return end
       Receive(a2 or "", from)
     elseif event == "PLAYER_LOGIN" then
+      -- the roster tells the game who's an officer (C_GuildInfo.IsGuildOfficer)
+      if C_GuildInfo and C_GuildInfo.GuildRoster then pcall(C_GuildInfo.GuildRoster) end
       C_Timer.After(10, function() Safely("guild sync", Hello) end)
     elseif event == "GUILDBANKBAGSLOTS_CHANGED" then
       SnapshotGuildTab()
