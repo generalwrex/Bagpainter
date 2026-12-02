@@ -38,6 +38,8 @@ function api.RearrangeStep(force, ctx, bankIsOpen)
 end
 function api.SnapshotBankSlots() return SnapshotBankSlots() end
 function api.Tidy(manual) return TidyBank(manual) end
+---Another addon is moving things (true) or done (false): Bag Painter's auto tidy waits meanwhile.
+function api.SetBusy(on) return SetOtherBusy(on and true or false) end
 
 -- Areas
 function api.Layout() return Layout() end

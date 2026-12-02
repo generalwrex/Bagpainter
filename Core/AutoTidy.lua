@@ -22,10 +22,24 @@ local function AnyLocked()
   return false
 end
 
+-- Another addon moving things (Tradekeeper's bank sort) says so with Bagpainter.SetBusy(true/false);
+-- auto tidy waits until it's done (or 30 s, in case "done" never comes)
+local busyUntil, skipped = 0, false
+function SetOtherBusy(on)
+  busyUntil = on and (GetTime() + 30) or 0
+  -- it's done: do the tidy we skipped for it
+  if not on and skipped then
+    skipped = false
+    C_Timer.After(1, function() Safely("auto tidy", AutoTidy) end)
+  end
+end
+function OtherBusy() return GetTime() < busyUntil end
+
 -- Tidy now if nothing's in the way
 function AutoTidy()
   if not (LayoutOn and LayoutOn()) then return end
   if run or InCombatLockdown() then return end
+  if OtherBusy() then skipped = true return end            -- another addon is sorting: after it
   if BagPainting and BagPainting() then return end
   if CursorHasItem and CursorHasItem() then return end
   if GetTime() - (lastRunEnd or 0) < 1.5 then return end -- our own moves just finished
