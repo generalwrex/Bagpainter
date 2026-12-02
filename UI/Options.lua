@@ -11,6 +11,7 @@ local OPTIONS = {
   { "moduleMarks", "Vendor areas", "To vendor and To destroy areas, and the vendor list at vendors. Off: those area types and the list go away." },
   { "vendorAsk", "Vendor list at vendors", "At a vendor, when your To vendor / To destroy areas have something in them, the vendor list opens beside it. Nothing happens until you click." },
   { "bagCategories", "Areas as BetterBags categories", "Bag addons that organize themselves (BetterBags) don't have slots to paint, so each of your areas becomes a category there instead." },
+  { "minimapButton", "Minimap button", "Click: paint your bags. Shift-click: the grid. Right-click: these options. Drag it around the minimap." },
   { "showErrors", "Errors in chat", "Also mention errors in chat. They're always saved for /bp bug." },
 }
 
@@ -28,7 +29,7 @@ local function Build()
   if w.SetTitle then w:SetTitle("Bag Painter Settings") end
   if w.SetPortraitToAsset then w:SetPortraitToAsset(ICON)
   elseif w.SetPortraitTextureRaw then w:SetPortraitTextureRaw(ICON) end
-  w:SetSize(440, 350)
+  w:SetSize(440, 370)
   w:SetPoint("CENTER")
   TopWindow(w)
   w:SetMovable(true)
@@ -52,6 +53,7 @@ local function Build()
   for _, o in ipairs(OPTIONS) do
     local row = ToggleRow(w, o[1], o[2], o[3], function()
       if ns.RefreshLayout then Safely("layout", ns.RefreshLayout) end
+      if ns.UpdateMinimapButton then Safely("minimap button", ns.UpdateMinimapButton) end
     end)
     row:SetWidth(392)
     if prev then row:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -2) else row:SetPoint("TOPLEFT", 24, -70) end
@@ -86,7 +88,7 @@ local function Build()
   -- Into the painter
   local paint = SmallButton(w, "Paint my bags", 120, function() w:Hide(); StartBagPaint() end)
   paint:SetPoint("TOPLEFT", themeLabel, "BOTTOMLEFT", -2, -16)
-  local grid = SmallButton(w, "Layout window", 120, function() w:Hide(); ToggleLayout() end)
+  local grid = SmallButton(w, "The grid", 120, function() w:Hide(); ToggleLayout() end)
   grid:SetPoint("LEFT", paint, "RIGHT", 4, 0)
   local tour = SmallButton(w, "Show me around", 120, function()
     w:Hide()

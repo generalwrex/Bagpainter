@@ -27,6 +27,7 @@ UI\Layout.lua
 UI\BagPaint.lua
 UI\Marks.lua
 UI\Options.lua
+UI\Minimap.lua
 UI\Tour.lua
 UI\Bug.lua
 Core\Version.lua

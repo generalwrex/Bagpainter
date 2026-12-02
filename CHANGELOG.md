@@ -13,5 +13,6 @@ First version. It started inside Tradekeeper and grew big enough to be its own t
 - Clean Up Bags runs a tidy afterwards so things go back to their painted spots (setting)
 - Right-click any slot for more: paint it as an area or a new one, a new area just for that item, put it on a list or keep it out, pin it, clear the slot or the whole bag
 - Use the grid: our own bag window to paint on, any of your bags or the bank's, even when they're closed
+- A minimap button: click paints your bags, Shift-click opens the grid, right-click opens Options, drag to move it (setting)
 - A short tour on the panel, key bindings, Classic and Modern looks
 - If you painted your bags in Tradekeeper before, your areas come along

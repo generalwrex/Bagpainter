@@ -33,6 +33,7 @@ DEFAULTS = {
   vendorAsk = true,        -- at a vendor, open the vendor list when your vendor areas have something
   bagCategories = true,    -- BetterBags (and bag addons like it): each area becomes a category
   moduleMarks = true,      -- vendor areas (To vendor / To destroy) and the vendor list
+  minimapButton = true,    -- the minimap button (click paints, Shift-click grid, right-click options)
   theme = "classic",
   showErrors = false,
   bankBags = {},           -- (the bank bags Tradekeeper may put mats in; kept for the shared bag code)

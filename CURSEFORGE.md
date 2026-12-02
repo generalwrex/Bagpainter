@@ -33,6 +33,7 @@ Bag addons that organize themselves, like BetterBags, decide where things show u
 * A short tour on the panel (the ? button)
 * Everything's on that one panel: right-click an area or a slot for more
 * Use the grid: our own bag to paint on when your bags are closed (/bp layout)
+* A minimap button (click to paint, Shift-click for the grid, right-click for options)
 * Key bindings for painting, the grid, Tidy and the vendor list
 * Clean Up Bags runs a tidy afterwards (you can turn that off in /bp options)
 
