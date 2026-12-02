@@ -387,25 +387,49 @@ local DELETE_POPUP = {
   end,
   timeout = 0, whileDead = true, hideOnEscape = true,
 }
----Any color for an area, with the game's color picker (it shows live while you pick; Cancel puts
+---Any color for an area, with our own color picker (it shows live while you pick; Cancel puts
 ---the old one back).
 function PickAreaColor(z)
   z = z or SelectedArea()
-  if not (z and ColorPickerFrame and ColorPickerFrame.SetupColorPickerAndShow) then return end
+  if not z then return end
   local was = z.rgb and { z.rgb[1], z.rgb[2], z.rgb[3] } or nil
   local r, g, b = ZoneColor(z)
-  ColorPickerFrame:SetupColorPickerAndShow({
-    r = r, g = g, b = b, hasOpacity = false,
-    swatchFunc = function()
-      local nr, ng, nb = ColorPickerFrame:GetColorRGB()
+  ShowColorPicker({
+    title = "Color: " .. ZoneLabel(z),
+    r = r, g = g, b = b,
+    onChange = function(nr, ng, nb)
       z.rgb = { nr, ng, nb }
       LayoutChanged()
     end,
-    cancelFunc = function()
+    onCancel = function()
       z.rgb = was
       LayoutChanged()
     end,
   })
+end
+
+-- Delete every area (and its painted slots) in the layout you're painting. Pins stay.
+local CLEAR_ALL_POPUP = {
+  text = "Delete all %s areas?\nTheir slots go back to free. Pins stay. Nothing moves.",
+  button1 = DELETE or "Delete", button2 = CANCEL or "Cancel",
+  OnAccept = function() ClearAllAreas() end,
+  timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true,
+}
+function ClearAllAreas()
+  local l = EditLayout()
+  if PaintingGuild and PaintingGuild() and not CanEditGuild() then return Print("The GM locked the guild bank layout.") end
+  wipe(l.zones)
+  wipe(l.slots)
+  selectedZone = nil
+  LayoutChanged()
+  Print("Deleted all your areas. |cff999999(Learn my bags or + New area to start again)|r")
+end
+function AskClearAllAreas()
+  local n = #EditLayout().zones
+  if n == 0 then return Print("You don't have any areas.") end
+  if not (StaticPopup_Show and StaticPopupDialogs) then return ClearAllAreas() end
+  StaticPopupDialogs.BAGPAINTER_CLEAR_AREAS = CLEAR_ALL_POPUP
+  StaticPopup_Show("BAGPAINTER_CLEAR_AREAS", tostring(n))
 end
 
 function RenameArea(z)
@@ -473,6 +497,8 @@ function AreaMenu(owner, z)
   MenuUtil.CreateContextMenu(owner, function(_, root)
     root:CreateTitle(ZoneLabel(z))
     FillAreaMenu(root, z)
+    root:CreateDivider()
+    root:CreateButton("|cffff6060Delete all areas...|r", function() Safely("area", AskClearAllAreas) end)
   end)
 end
 
@@ -500,8 +526,7 @@ local LIST_W = 404
 local function BuildItemsPopup()
   local p = CreateFrame("Frame", "BagpainterAreaItems", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   p:SetSize(LIST_W, 300)
-  p:SetFrameStrata("FULLSCREEN_DIALOG")
-  p:SetToplevel(true)
+  TopWindow(p)
   p:EnableMouse(true)
   p:SetClampedToScreen(true)
   themed.panels[p] = true

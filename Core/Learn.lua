@@ -19,6 +19,7 @@ local LEARN_KINDS = { "junk", "potions", "food", "bandages", "enhance", "cloth",
   "cookmats", "enchmats", "elemental", "parts", "deciphered", "undeciphered", "scrolls", "quest", "recipes",
   "keys", "gear" }
 local CATCH_ALL = { "tradegoods", "consumables" }
+LOOT_JUNK_SLOTS = 8 -- how many of the slots loot lands in first become the junk area
 
 local function KindOK(key)
   local k = AreaKind(key)
@@ -195,6 +196,23 @@ function LearnLayout(opts)
       end
     end
   end
+  -- 4) where loot lands (the first empty slots, backpack first) is your gray junk area: new loot
+  -- shows up there and Tidy takes what isn't junk to its own spot. Setting learnLootJunk.
+  local lootJunk = 0
+  if how == "type" and where ~= "bank" and Settings().learnLootJunk ~= false and KindOK("junk") then
+    local full = {}
+    for _, r in ipairs(read) do
+      for slot = 1, r.items.n do if r.items[slot] then full[SlotKey(r.place, slot)] = true end end
+    end
+    for _, key in ipairs(BagSlotList()) do
+      if lootJunk >= LOOT_JUNK_SLOTS then break end
+      if not full[key] and Free(key) then
+        l.slots[key] = ZoneFor(l, "kind:junk", made).id
+        lootJunk = lootJunk + 1
+        painted = painted + 1
+      end
+    end
+  end
   local newAreas = #l.zones - zonesBefore
   -- the bank isn't open: learn it the next time it is
   if where == "all" and not bankOpen then l.learnBank = { how = how, replace = opts.replace } end
@@ -202,6 +220,7 @@ function LearnLayout(opts)
     local parts = {}
     if how == "type" then parts[#parts + 1] = ("%d slots in %d areas"):format(painted, #l.zones) end
     if pinned > 0 then parts[#parts + 1] = ("%d %s pinned where %s"):format(pinned, pinned == 1 and "item" or "items", pinned == 1 and "it is" or "they are") end
+    if lootJunk > 0 then parts[#parts + 1] = ("the %d slots where loot lands are your junk area"):format(lootJunk) end
     Print("Learned your " .. (bankOpen and where ~= "bags" and "bags and bank" or "bags") .. ": " ..
       (#parts > 0 and table.concat(parts, ", ") or "nothing new to learn") .. "." ..
       ((where == "all" and not bankOpen) and " Your bank gets learned the next time you open it." or "") ..
@@ -247,8 +266,9 @@ function PresetByKey(key)
   for _, p in ipairs(PRESETS) do if p.key == key then return p end end
 end
 
--- your normal bags' slots in order (the reagent bag only holds reagents: left out)
-local function BagSlotList()
+-- your normal bags' slots in order, the order loot fills them (the reagent bag only holds
+-- reagents: left out)
+function BagSlotList()
   local list = {}
   for _, bag in ipairs(BagIDs()) do
     local isReagent = (REAGENT_BAG and bag == REAGENT_BAG) or (Enum and Enum.BagIndex and bag == Enum.BagIndex.ReagentBag)

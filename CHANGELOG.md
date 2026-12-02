@@ -13,16 +13,17 @@ First version. It started inside Tradekeeper and grew big enough to be its own t
 - Clean Up Bags runs a tidy afterwards so things go back to their painted spots (setting)
 - Right-click any slot for more: paint it as an area or a new one, a new area just for that item, put it on a list or keep it out, pin it, clear the slot or the whole bag
 - Use the grid: our own bag window to paint on, any of your bags or the bank's, even when they're closed
-- Learn my bags: already sorted? It paints your bags (and bank) the way they are now, an area per kind of thing, and nothing moves. Or pin every item exactly where it is. Undo if you don't like it (/bp learn)
+- Learn my bags: already sorted? It paints your bags (and bank) the way they are now, an area per kind of thing, and nothing moves. Or pin every item exactly where it is. Where loot lands gets your gray junk area, so new loot shows up there and Tidy sorts it out (setting). Undo if you don't like it (/bp learn)
 - Ready-made layouts if you'd rather not paint at all: Just the basics, Crafter, Gatherer, Adventurer (/bp preset)
-- Simple or Advanced painting: Simple is just your areas, Learn my bags and Tidy. Advanced has every brush, area names and lists, A-Z, the layout switches, the grid and Copy from (button on the panel, or Options)
-- Any color for an area with the game's color picker (the swatch on the panel, or right-click an area > Color)
+- Simple or Advanced painting: Simple is just your areas, Learn my bags and Tidy. Advanced is a bigger panel in sections with every brush, area names and lists, A-Z, the layout switches, the grid and Copy from (button on the panel, or Options)
+- Any color for an area with Bag Painter's own color picker, themed like the rest (the swatch on the panel, or right-click an area > Color)
 - Tidies by itself: after looting (and mail, buying), when you open your bags, and at the bank (each one a setting)
 - A setup the first time you log in (Simple or Advanced, how you want your bags: as they are, ready-made or blank; Advanced also gets auto tidy, minimap button, the look), then a tour on your real bags. /bp setup runs it again
 - A Bag Painter tab off the side of your bag window (the game's bags or Bagnon): click to paint
 - Hover a slot to see its area and pin, empty slots too
 - GM and officers can paint the guild bank (even away from it), shared with the other officers; the GM can lock it, push it to everyone or reset it (/bp guild)
 - Settings can be per character (a checkbox, off by default)
+- Clear all: delete every area at once (asks first; pins stay)
 - A minimap button: click paints your bags, Shift-click opens the grid, right-click opens Options, drag to move it (setting)
 - A short tour on the panel, key bindings, Classic and Modern looks
 - If you painted your bags in Tradekeeper before, your areas come along

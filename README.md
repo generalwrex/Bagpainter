@@ -31,7 +31,7 @@ Don't want to paint anything? Pick one of these from the **Learn my bags** menu:
 | Gatherer | The basics plus herbs, ore and stone, leather and cloth blocks. |
 | Adventurer | Potions, food, bandages and oils up front, a gear block, junk at the end. |
 
-Your bank gets learned the next time you open it. Changed your mind? `/bp learn undo`.
+Learning also makes the first empty slots, where new loot lands, your gray junk area: loot shows up there and Tidy takes what isn't junk to its own spot (a setting). Your bank gets learned the next time you open it. Changed your mind? `/bp learn undo`. Want to start fresh? **Clear all** on the Advanced panel (or right-click any area) deletes every area.
 
 ## What you can paint
 
@@ -48,7 +48,7 @@ Your bank gets learned the next time you open it. Changed your mind? `/bp learn 
 ## Simple or Advanced
 
 * **Simple**: your areas, Learn my bags, Tidy and Done. That's it.
-* **Advanced**: brushes (slot, row, column, whole bag), Paint/Delete modes, the grid, vendor list, colors, per-area switches and every option.
+* **Advanced**: a bigger panel in sections: brushes (slot, row, column, whole bag, pin, move), Paint/Delete modes, the grid, vendor list, any color (its own color picker), per-area switches and every option.
 
 Switch anytime in `/bp options`.
 

@@ -523,6 +523,8 @@ local SIMPLE_H = 158 -- Simple: title, status, help, two rows of areas, the bott
 -- Simple painting keeps Slot and Bag; the rest are Advanced
 SIMPLE_HIDES_BRUSH = { row = true, column = true, pin = true, move = true }
 local CHIP_W = 104
+-- Advanced: a bigger panel with roomier chips
+FULL_W, FULL_CHIP_W = 680, 124
 
 function RefreshBanner()
   local b = banner
@@ -547,15 +549,19 @@ function RefreshBanner()
   b.target:SetShown(CanPaintGuild())
   b.target:SetText(guild and "My bags" or "Guild bank")
 
+  -- Simple = the small panel; Advanced (and the guild bank) = the big one, in sections
+  local full = not (not Settings().paintAdvanced and not guild)
+  local cw, cy, cstep = full and FULL_CHIP_W or CHIP_W, full and -88 or -62, full and 28 or 26
   -- area chips, then "+ New area" (rows of five, each row centered)
   local shown = math.min(#zones, MAX_CHIPS)
   local total = shown + ((#zones < MAX_CHIPS) and 1 or 0)
   local function PlaceChip(chip, i)
     local row = math.floor((i - 1) / CHIPS_PER_ROW)
     local inRow = math.min(CHIPS_PER_ROW, total - row * CHIPS_PER_ROW)
-    local x0 = -(inRow * (CHIP_W + 4) - 4) / 2
+    local x0 = -(inRow * (cw + 4) - 4) / 2
+    chip:SetSize(cw, full and 24 or 22)
     chip:ClearAllPoints()
-    chip:SetPoint("TOPLEFT", b, "TOP", x0 + ((i - 1) % CHIPS_PER_ROW) * (CHIP_W + 4), -62 - row * 26)
+    chip:SetPoint("TOPLEFT", b, "TOP", x0 + ((i - 1) % CHIPS_PER_ROW) * (cw + 4), cy - row * cstep)
   end
   for i, chip in ipairs(b.chips) do
     local zone = zones[i]
@@ -668,6 +674,90 @@ function RefreshBanner()
   b.tidy:SetEnabled(guild or (LayoutOn() and true or false))
   local lw = LayoutWindow and LayoutWindow()
   if lw and lw:IsShown() then b.grid:LockHighlight() else b.grid:UnlockHighlight() end
+  LayoutPanel(b, full, rows, guild)
+end
+
+-- Where everything sits: the small Simple panel, or the big Advanced one in sections
+-- (Areas / This area / Brushes / How it behaves, then the buttons along the bottom).
+function LayoutPanel(b, full, rows, guild)
+  local W = full and FULL_W or PANEL_W
+  b:SetWidth(W)
+  b.text:SetWidth(W - 230)
+  b.status:SetWidth(W - 30)
+  b.help:SetWidth(W - 30)
+  for _, s in ipairs(b.sections) do s.fs:SetShown(full); s.line:SetShown(full) end
+  b.clearAll:SetShown(full and #EditLayout().zones > 0)
+  b.nameBox:SetWidth(full and 170 or 116)
+  b.what:SetWidth(full and 200 or 150)
+  b.items:SetWidth(full and 96 or 82)
+  for _, bb in ipairs(b.brushes) do
+    bb:SetSize(full and 28 or 22, full and 28 or 22)
+    bb.label:SetShown(full and bb:IsShown())
+  end
+  if not full then
+    b.desc:SetJustifyH("CENTER")
+    for _, t in ipairs(b.toggles) do t:SetWidth(COL_W) end
+    return
+  end
+  local function Sec(s, y, rightOf)
+    s.fs:ClearAllPoints()
+    s.fs:SetPoint("TOPLEFT", b, "TOPLEFT", 14, y)
+    s.line:ClearAllPoints()
+    s.line:SetPoint("LEFT", s.fs, "RIGHT", 8, 0)
+    if rightOf then s.line:SetPoint("RIGHT", rightOf, "LEFT", -8, 0) else s.line:SetPoint("RIGHT", b, "RIGHT", -14, 0) end
+    s.line:SetPoint("TOP", s.fs, "CENTER", 0, 0)
+    s.line:SetHeight(1)
+  end
+  -- Areas
+  Sec(b.sections.areas, -68, b.clearAll:IsShown() and b.clearAll or nil)
+  b.clearAll:ClearAllPoints()
+  b.clearAll:SetPoint("TOPRIGHT", b, "TOPRIGHT", -12, -64)
+  b.noAreas:ClearAllPoints()
+  b.noAreas:SetPoint("TOP", b, "TOP", 0, -100)
+  -- This area
+  local y = -88 - rows * 28 - 4
+  Sec(b.sections.area, y)
+  b.sections.area.fs:SetText(SelectedArea() and "This area" or "This area  |cff808080(click an area above)|r")
+  b.areaRow:ClearAllPoints()
+  b.areaRow:SetPoint("TOPLEFT", b, "TOPLEFT", 12, y - 18)
+  -- Brushes: Paint / Delete, then each brush with its name under it, then what it does
+  local y2 = y - 50
+  Sec(b.sections.brush, y2)
+  b.modePaint:ClearAllPoints()
+  b.modePaint:SetPoint("TOPLEFT", b, "TOPLEFT", 14, y2 - 22)
+  local bx = 180
+  for _, bb in ipairs(b.brushes) do
+    if bb:IsShown() then
+      bb:ClearAllPoints()
+      bb:SetPoint("TOPLEFT", b, "TOPLEFT", bx, y2 - 18)
+      bx = bx + 58
+    end
+  end
+  b.desc:ClearAllPoints()
+  b.desc:SetPoint("TOPLEFT", b, "TOPLEFT", 14, y2 - 64)
+  b.desc:SetWidth(W - 28)
+  b.desc:SetJustifyH("LEFT")
+  -- How it behaves (your bags), or the guild bank's note
+  local y3 = y2 - 88
+  Sec(b.sections.behave, y3)
+  b.sections.behave.fs:SetText(guild and "Guild bank" or "How it behaves")
+  local tw = math.floor((W - 24 - 8) / 3)
+  for i, t in ipairs(b.toggles) do
+    t:SetWidth(tw)
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", b, "TOPLEFT", 12 + (i - 1) * (tw + 4), y3 - 18)
+  end
+  b.guildNote:ClearAllPoints()
+  b.guildNote:SetPoint("TOPLEFT", b, "TOPLEFT", 14, y3 - 20)
+  b.guildNote:SetJustifyH("LEFT")
+  -- the buttons along the bottom, under a line
+  local foot = b.sections.foot
+  foot.line:ClearAllPoints()
+  foot.line:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 12, 44)
+  foot.line:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -12, 44)
+  foot.line:SetHeight(1)
+  foot.fs:Hide()
+  b:SetHeight(-(y3 - 18 - ROW_H) + 66)
 end
 
 -- Tidy: the open guild bank tab while you paint the guild bank, else your bags (and bank)
@@ -708,7 +798,10 @@ local function Banner()
   local b = CreateFrame("Frame", "BagpainterBagPaintBanner", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   b:SetSize(PANEL_W, PANEL_H)
   b:SetPoint("CENTER", 0, 160)
-  b:SetFrameStrata("FULLSCREEN_DIALOG")
+  -- the dialog layer like the game's pop-ups and our other windows: whichever opened last is on top
+  -- (rename / delete / color pop-ups show in front of the panel)
+  b:SetFrameStrata("DIALOG")
+  b:SetToplevel(true)
   b:EnableMouse(true)
   b:SetMovable(true)
   b:RegisterForDrag("LeftButton")
@@ -738,6 +831,30 @@ local function Banner()
   b.help:SetWidth(PANEL_W - 30)
   b.help:SetWordWrap(false)
   b.help:SetText("Click or drag to paint, double-click to clear, right-click for more. Esc or Done when you're finished.")
+
+  -- section titles with a line after them (Advanced); themed like our other section lines
+  b.sections = {}
+  local function Section(key, text)
+    local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    fs:SetText(text)
+    local line = b:CreateTexture(nil, "ARTWORK")
+    line:SetHeight(1)
+    local s = { fs = fs, line = line }
+    b.sections[key] = s
+    b.sections[#b.sections + 1] = s
+    themed.sections[#themed.sections + 1] = s
+    fs:Hide(); line:Hide()
+  end
+  Section("areas", "Areas")
+  Section("area", "This area")
+  Section("brush", "Brushes")
+  Section("behave", "How it behaves")
+  Section("foot", "")
+  b.clearAll = SmallButton(b, "Clear all", 76, function() AskClearAllAreas() end, function(t)
+    t:AddLine("Delete all areas")
+    t:AddLine("Every area and its painted slots go. Pins stay. Asks first.", 1, 1, 1, true)
+  end, 20)
+  b.clearAll:Hide()
 
   -- area chips: click picks it, right-click = everything about it
   b.chips = {}
@@ -887,6 +1004,11 @@ local function Banner()
     btn.sel:Hide()
     Below(btn, "TOPLEFT", "TOP", bx0 + (i - 1) * 26, -150)
     btn.key = d[1]
+    -- its name under it (Advanced)
+    btn.label = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    btn.label:SetPoint("TOP", btn, "BOTTOM", 0, -3)
+    btn.label:SetText(d[2])
+    btn.label:Hide()
     b.brushes[i] = btn
   end
   b.modePaint = SmallButton(b, "Paint", 70, function() SetLayoutMode("paint") end, function(t)
