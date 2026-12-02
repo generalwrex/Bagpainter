@@ -435,6 +435,49 @@ function BagPaintInfo()
     Print(("    on screen: button %s, overlay %s, overlay alpha %.2f, wash %s"):format(R(b), o and R(o) or "-",
       o and o:GetEffectiveAlpha() or 0, o and o.wash and (o.wash:IsShown() and "shown" or "hidden") or "-"))
   end
+  -- which bags the scan read, and every slot-shaped button it couldn't read (grouped by the
+  -- window they're in), so the bank's buttons show up without having to hover one
+  local perBag = {}
+  for _, e in ipairs(list) do perBag[e.bag] = (perBag[e.bag] or 0) + 1 end
+  local read = {}
+  for bagID, n in pairs(perBag) do read[#read + 1] = bagID .. ":" .. n end
+  table.sort(read)
+  Print("  read per bag: " .. (next(read) and table.concat(read, " ") or "none") .. "   bank open: " .. tostring(bankOpen and true or false))
+  local unread, order = {}, {}
+  local f = EnumerateFrames()
+  while f do
+    if not rawget(f, "skOverlay") then
+      local okC, cand = pcall(IsSlotCandidate, f)
+      if okC and cand then
+        local okB, bagID = pcall(ButtonBagSlot, f)
+        if not (okB and bagID) then
+          local p = f.GetParent and f:GetParent()
+          local pname = p and (p:GetName() or tostring(p:GetDebugName and p:GetDebugName() or "?")) or "none"
+          if not unread[pname] then unread[pname] = {}; order[#order + 1] = pname end
+          table.insert(unread[pname], f)
+        end
+      end
+    end
+    f = EnumerateFrames(f)
+  end
+  local function Try(fn, ...)
+    if type(fn) ~= "function" then return "none" end
+    local okT, v = pcall(fn, ...)
+    return okT and tostring(v) or "error"
+  end
+  Print("  slot-shaped buttons it couldn't read: " .. #order .. " windows")
+  for i = 1, math.min(6, #order) do
+    local pname, list2 = order[i], unread[order[i]]
+    Print(("  in %s: %d buttons"):format(pname, #list2))
+    for k = 1, math.min(2, #list2) do
+      local b = list2[k]
+      local p = b:GetParent()
+      Print(("    %s: GetBagID %s, GetID %s, bagID %s, bag %s, slotID %s, slot %s, parent GetID %s, parent GetBagID %s"):format(
+        b:GetName() or (b.GetDebugName and b:GetDebugName()) or "?", Try(b.GetBagID, b), Try(b.GetID, b),
+        tostring(rawget(b, "bagID")), tostring(rawget(b, "bag")), tostring(rawget(b, "slotID")), tostring(rawget(b, "slot")),
+        p and Try(p.GetID, p) or "-", p and Try(p.GetBagID, p) or "-"))
+    end
+  end
   infoRuns[#infoRuns + 1] = table.concat(lines, "\n")
   while #infoRuns > 4 do table.remove(infoRuns, 1) end
   ShowCopyBox("Bag Painter: paint info", "Hover a slot, run /bp paintinfo again to add it. Then Ctrl+A, Ctrl+C.",
