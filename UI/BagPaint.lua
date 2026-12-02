@@ -224,14 +224,15 @@ local function Overlay(i)
     if pinned then GameTooltip:AddLine("Pinned: " .. ItemName(pinned), 1, 0.82, 0) end
     local id = GetItemIDAt(self.bag, self.slot)
     if id then GameTooltip:AddLine("Now: " .. ItemName(id), 0.6, 0.6, 0.6) end
-    GameTooltip:AddLine("Left: use the brush (drag for more)   Right: options   Esc: stop", 0.6, 0.6, 0.6)
+    GameTooltip:AddLine("Left: use the brush (drag for more)   Double-click: clear   Right: options", 0.6, 0.6, 0.6)
     GameTooltip:Show()
   end
   -- Left: the brush (Eraser clears; drag for more). Right: a menu of options for the slot.
   o:SetScript("OnMouseDown", function(self, mouse)
     Safely("bag paint", function()
       if mouse == "RightButton" then return end
-      held = (LayoutMode() == "delete") and "erase" or "paint"
+      local double = IsDoubleClick(self.place, self.slot) -- every click counts, Delete mode too
+      held = (LayoutMode() == "delete" or double) and "erase" or "paint"
       LayoutApplyOnBag(self.place, self.slot, held)
       Tip(self)
     end)
@@ -357,6 +358,23 @@ function BagPaintInfo()
     local okC, cand = pcall(IsSlotCandidate, m)
     Print(("  under mouse: %s candidate=%s bag %s slot %s overlay=%s"):format(m:GetName() or "?", tostring(okC and cand),
       tostring(ok and bag), tostring(ok and slot), byButton[m] and "yes" or "no"))
+    -- the raw values each way of reading a button gives (for buttons we can't read yet, like the bank's)
+    local function Try(fn, ...)
+      if type(fn) ~= "function" then return "none" end
+      local okT, v = pcall(fn, ...)
+      return okT and tostring(v) or "error"
+    end
+    local parent = m.GetParent and m:GetParent()
+    Print(("    raw: GetBagID %s, GetID %s, bagID %s, bag %s, slotID %s, slot %s, parent %s (GetID %s, GetBagID %s)"):format(
+      Try(m.GetBagID, m), Try(m.GetID, m), tostring(rawget(m, "bagID")), tostring(rawget(m, "bag")),
+      tostring(rawget(m, "slotID")), tostring(rawget(m, "slot")),
+      parent and (parent:GetName() or "?") or "none", parent and Try(parent.GetID, parent) or "-",
+      parent and Try(parent.GetBagID, parent) or "-"))
+    local bagGuess = tonumber(Try(m.GetBagID, m)) or (parent and tonumber(Try(parent.GetID, parent)))
+    if bagGuess then
+      Print(("    bag %d: GetNumSlots %s, bank IDs %s"):format(bagGuess, tostring(GetNumSlots(bagGuess)),
+        table.concat(AllBankIDs(), ",")))
+    end
     local o = byButton[m]
     if o then
       local p = o:GetParent()
@@ -558,7 +576,7 @@ local function Banner()
   b.help = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   b.help:SetPoint("TOP", b.text, "BOTTOM", 0, -6)
   b.help:SetWidth(PANEL_W - 30)
-  b.help:SetText("Left-click or drag over your bag slots to paint. Right-click a slot or an area for more.\nEsc or Done when you're finished.")
+  b.help:SetText("Left-click or drag over your bag slots to paint, double-click to clear. Right-click a slot or an area for more.\nEsc or Done when you're finished.")
 
   -- area chips: click picks it, right-click = everything about it
   b.chips = {}

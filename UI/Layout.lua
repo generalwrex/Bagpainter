@@ -94,6 +94,18 @@ end
 
 local Apply
 
+-- Double-click a slot (on your bags or in the grid) clears it: true when this press is the
+-- second one on the same slot within 0.35 s
+local lastPress = { at = 0 }
+function IsDoubleClick(place, slot)
+  local now = GetTime()
+  local key = tostring(place) .. ":" .. tostring(slot)
+  local double = lastPress.key == key and (now - lastPress.at) <= 0.35
+  -- a third quick click starts over instead of counting as another double
+  if double then lastPress.key, lastPress.at = nil, 0 else lastPress.key, lastPress.at = key, now end
+  return double
+end
+
 -- For painting right on your bag windows (UI/BagPaint.lua): the area and brush picked here.
 -- Row and Column mean nothing on someone else's bag window, so there they paint one slot.
 -- Nothing picked yet (the grid window never opened) or the picked area is gone: use the first area,
@@ -772,7 +784,7 @@ local function BuildLayout()
   help:SetPoint("BOTTOMLEFT", w, "BOTTOMLEFT", GRID_X, 12)
   help:SetWidth(GRID_W)
   help:SetJustifyH("LEFT")
-  help:SetText("Paints with the area and brush picked on the panel. Right-click clears.")
+  help:SetText("Paints with the area and brush picked on the panel. Right-click or double-click clears.")
   w.help = help
 
   layoutWindow = w
@@ -814,8 +826,9 @@ local function Cell(w, i)
   end
   c:SetScript("OnMouseDown", function(self, mouse)
     Safely("layout paint", function()
-      -- right-click clears, and so does any click in the panel's Delete mode
-      dragging = (mouse == "RightButton" or LayoutMode() == "delete") and "erase" or "paint"
+      -- right-click clears, and so do a double-click and any click in the panel's Delete mode
+      local double = mouse ~= "RightButton" and IsDoubleClick(self.place, self.slot)
+      dragging = (mouse == "RightButton" or double or LayoutMode() == "delete") and "erase" or "paint"
       Apply(self.place, self.slot, dragging)
       ShowTip(self) -- the tooltip says what the slot is now, not before the click
     end)
