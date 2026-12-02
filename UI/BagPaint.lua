@@ -106,25 +106,60 @@ function SlotMenu(o)
   local id = GetItemIDAt(o.bag, o.slot)
   local pinned = PinnedAt(key)
   if not (MenuUtil and MenuUtil.CreateContextMenu) then return end -- right-click never changes a slot by itself
+  local function PaintHere(zone)
+    l.slots[key] = zone.id
+    LayoutChanged()
+  end
   MenuUtil.CreateContextMenu(o, function(_, root)
-    root:CreateTitle(PlaceName(o.place) .. ", slot " .. o.slot)
-    if #l.zones > 0 then
-      local paint = root:CreateButton("Paint as")
-      for _, zone in ipairs(l.zones) do
-        paint:CreateRadio(ZoneLabel(zone), function() return z and z.id == zone.id end, function()
-          Safely("bag paint", function()
-            l.slots[key] = zone.id
-            if ns.RefreshLayout then ns.RefreshLayout() end
-            ns.RefreshBagPaint()
-          end)
-        end)
-      end
-    end
-    if z then
-      root:CreateCheckbox("Sort " .. ZoneLabel(z) .. " A-Z", function() return z.sortAZ and true or false end, function()
-        Safely("bag paint", function() z.sortAZ = (not z.sortAZ) or nil; if ns.RefreshLayout then ns.RefreshLayout() end end)
+    root:CreateTitle(PlaceName(o.place) .. ", slot " .. o.slot .. (z and ("  (" .. ZoneLabel(z) .. ")") or ""))
+    -- paint it
+    local paint = root:CreateButton("Paint as")
+    for _, zone in ipairs(l.zones) do
+      paint:CreateRadio(ZoneLabel(zone), function() return z and z.id == zone.id end, function()
+        Safely("bag paint", PaintHere, zone)
       end)
+    end
+    if #l.zones > 0 then paint:CreateDivider() end
+    paint:CreateButton("New area...", function()
+      Safely("new area", NewAreaMenu, o, function(nz) PaintHere(nz) end)
+    end)
+    if id then
+      root:CreateButton("New area just for " .. ItemName(id), function()
+        Safely("new area", function()
+          local nz = NewZone()
+          nz.items[id] = true
+          SelectArea(nz.id)
+          PaintHere(nz)
+        end)
+      end)
+    end
+    -- the area this slot is painted with
+    if z then
+      local area = root:CreateButton("Area: " .. ZoneLabel(z))
+      FillAreaMenu(area, z)
+      root:CreateButton("Paint with " .. ZoneLabel(z), function() Safely("bag paint", SetLayoutSelection, z.id, nil) end)
       root:CreateButton("Clear this slot", function() Safely("bag paint", LayoutApplyOnBag, o.place, o.slot, "erase"); ns.RefreshBagPaint() end)
+    end
+    -- the item in it
+    if id then
+      root:CreateDivider()
+      root:CreateTitle(ItemName(id))
+      if #l.zones > 0 then
+        local add = root:CreateButton("Put on an area's list")
+        for _, zone in ipairs(l.zones) do
+          local listed = zone.items and zone.items[id]
+          add:CreateCheckbox(ZoneLabel(zone), function() return listed and true or false end, function()
+            Safely("area items", function()
+              if zone.items[id] then zone.items[id] = nil
+              else
+                zone.items[id] = true
+                if zone.exclude then zone.exclude[id] = nil end
+              end
+              LayoutChanged()
+            end)
+          end)
+        end
+      end
     end
     if pinned then
       root:CreateButton("Unpin " .. ItemName(pinned), function()
@@ -143,9 +178,23 @@ function SlotMenu(o)
           z.exclude = z.exclude or {}
           z.exclude[id] = (not out) or nil
           if not out and z.items then z.items[id] = nil end
+          LayoutChanged()
         end)
       end)
     end
+    -- this bag, and the rest
+    root:CreateDivider()
+    root:CreateButton("Clear all of " .. PlaceName(o.place), function()
+      Safely("bag paint", function()
+        local key0 = tostring(o.place) .. ":"
+        for k in pairs(l.slots) do if k:sub(1, #key0) == key0 then l.slots[k] = nil end end
+        LayoutChanged()
+      end)
+    end)
+    root:CreateButton("Tidy now", function() Safely("tidy", TidyBank, true) end)
+    root:CreateButton("Open the grid", function() Safely("layout", function() if not (LayoutWindow() and LayoutWindow():IsShown()) then ToggleLayout() end end) end)
+    root:CreateButton("Vendor list", function() Safely("vendor", ToggleMarks) end)
+    root:CreateButton("Options", function() Safely("options", OpenOptions) end)
   end)
 end
 
@@ -357,9 +406,10 @@ end
 ------------------------------------------------------------------------
 -- Start / stop
 ------------------------------------------------------------------------
--- The painting panel: middle of the screen while you paint on your bags. Says how it works and
--- holds the controls: which area, which brush, Use the grid, Done.
-local PANEL_W = 560
+-- The painting panel: middle of the screen while you paint on your bags. Every option lives
+-- here: the areas (make, pick, name, what goes in them), the brushes, how the layout behaves,
+-- Tidy, the vendor list, settings. The grid (Use the grid) is only a bag to paint on.
+local PANEL_W, PANEL_H = 560, 278
 local BRUSH_GLYPHS = {
   { "slot", "Slot", "One slot at a time. Hold the button and drag to paint a lot.", { { 0, 0, 8 } } },
   { "row", "Row", "A whole row.", { { -6, 0, 5 }, { 0, 0, 5 }, { 6, 0, 5 } } },
@@ -369,45 +419,72 @@ local BRUSH_GLYPHS = {
   { "pin", "Pin", "Click a slot to pin the item that's in it there (click again to unpin).", "pin" },
   { "move", "Move", "Move items around like normal: wherever you drop one, it's pinned there and stays.", "move" },
 }
-local MAX_CHIPS, CHIPS_PER_ROW = 10, 5
+local MAX_CHIPS, CHIPS_PER_ROW = 14, 5
+local CHIP_W = 104
 
 function RefreshBanner()
   local b = banner
   if not (b and b:IsShown()) then return end
   local sel, brush = LayoutSelection()
   local zones = Layout().zones
+  local z = sel and ZoneByID(sel)
   b.text:SetText(BannerText())
-  -- area chips (centered row)
+
+  -- area chips, then "+ New area" (rows of five, each row centered)
   local shown = math.min(#zones, MAX_CHIPS)
-  local chipW = 104
+  local total = shown + ((#zones < MAX_CHIPS) and 1 or 0)
+  local function PlaceChip(chip, i)
+    local row = math.floor((i - 1) / CHIPS_PER_ROW)
+    local inRow = math.min(CHIPS_PER_ROW, total - row * CHIPS_PER_ROW)
+    local x0 = -(inRow * (CHIP_W + 4) - 4) / 2
+    chip:ClearAllPoints()
+    chip:SetPoint("TOPLEFT", b, "TOP", x0 + ((i - 1) % CHIPS_PER_ROW) * (CHIP_W + 4), -62 - row * 26)
+  end
   for i, chip in ipairs(b.chips) do
-    local z = zones[i]
+    local zone = zones[i]
     chip:SetShown(i <= shown)
-    if z and i <= shown then
-      chip.zoneID = z.id
-      chip.swatch:SetColorTexture(ZoneColor(z))
-      chip.label:SetText(ZoneLabel(z))
-      -- rows of five, each row centered
-      local row = math.floor((i - 1) / CHIPS_PER_ROW)
-      local inRow = math.min(CHIPS_PER_ROW, shown - row * CHIPS_PER_ROW)
-      local x0 = -(inRow * (chipW + 4) - 4) / 2
-      chip:ClearAllPoints()
-      chip:SetPoint("TOPLEFT", b, "TOP", x0 + ((i - 1) % CHIPS_PER_ROW) * (chipW + 4), -62 - row * 26)
+    if zone and i <= shown then
+      chip.zoneID = zone.id
+      chip.swatch:SetColorTexture(ZoneColor(zone))
+      chip.label:SetText(ZoneLabel(zone))
+      PlaceChip(chip, i)
       if chip.SetBackdropBorderColor then
-        if z.id == sel then chip:SetBackdropBorderColor(1, 0.82, 0, 1) else chip:SetBackdropBorderColor(0.35, 0.35, 0.4, 1) end
+        if zone.id == sel then chip:SetBackdropBorderColor(1, 0.82, 0, 1) else chip:SetBackdropBorderColor(0.35, 0.35, 0.4, 1) end
       end
     end
   end
+  b.newChip:SetShown(#zones < MAX_CHIPS)
+  if #zones < MAX_CHIPS then PlaceChip(b.newChip, total) end
   b.noAreas:SetShown(#zones == 0)
+
+  -- everything under the chips moves down when they need a third row
+  local rows = math.max(2, math.ceil(total / CHIPS_PER_ROW))
+  local dy = (rows - 2) * 26
+  b:SetHeight(PANEL_H + dy)
+  for _, s in ipairs(b.below) do
+    s[1]:ClearAllPoints()
+    s[1]:SetPoint(s[2], b, s[3], s[4], s[5] - dy)
+  end
+
+  -- the picked area
+  b.areaRow:SetShown(z ~= nil)
+  if z then
+    if not b.nameBox:HasFocus() and (b.nameBox:GetText() or "") ~= (z.name or "") then b.nameBox:SetText(z.name or "") end
+    b.nameHint:SetShown((b.nameBox:GetText() or "") == "")
+    b.what:SetText(AreaWhat(z))
+    b.items:SetText("Items (" .. AreaItemCount(z) .. ")")
+    b.az:SetText(z.sortAZ and "|cff40ff40A-Z|r" or "A-Z")
+    if z.sortAZ then b.az:LockHighlight() else b.az:UnlockHighlight() end
+  end
+
   -- what the picked brush does, in plain words
   for _, d in ipairs(BRUSH_GLYPHS) do
     if d[1] == brush then
-      local z = sel and ZoneByID(sel)
       local del = LayoutMode() == "delete"
       local painting = brush ~= "pin" and brush ~= "move"
       local what = del and ((brush == "pin") and "Delete: click a pinned slot to unpin it." or "Delete: click or drag to clear slots.")
         or (d[2] .. ": " .. d[3] .. ((painting and z) and ("  (" .. ZoneLabel(z) .. ")") or ""))
-      b.desc:SetText(what .. "  Right-click a slot for options.")
+      b.desc:SetText(what .. "  Right-click a slot for more.")
     end
   end
   -- Paint / Delete mode buttons
@@ -425,13 +502,39 @@ function RefreshBanner()
       else g:SetColorTexture(on and 1 or 0.75, on and 0.82 or 0.75, on and 0 or 0.75, 1) end
     end
   end
+
+  -- how the layout behaves
+  for _, t in ipairs(b.toggles) do t:Refresh() end
+  b.tidy:SetEnabled(LayoutOn() and true or false)
+  local lw = LayoutWindow and LayoutWindow()
+  b.grid:SetText((lw and lw:IsShown()) and "Hide the grid" or "Use the grid")
+end
+
+local function Chip(b)
+  local chip = CreateFrame("Button", nil, b, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  chip:SetSize(CHIP_W, 22)
+  chip:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  if chip.SetBackdrop then
+    chip:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    chip:SetBackdropColor(0.1, 0.1, 0.12, 1)
+  end
+  local hl = chip:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
+  chip.swatch = chip:CreateTexture(nil, "OVERLAY")
+  chip.swatch:SetSize(10, 10)
+  chip.swatch:SetPoint("LEFT", 6, 0)
+  chip.label = chip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  chip.label:SetPoint("LEFT", chip.swatch, "RIGHT", 5, 0)
+  chip.label:SetPoint("RIGHT", -4, 0)
+  chip.label:SetJustifyH("LEFT")
+  chip.label:SetWordWrap(false)
+  return chip
 end
 
 local function Banner()
   if banner then return banner end
   local b = CreateFrame("Frame", "BagpainterBagPaintBanner", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  b:SetSize(PANEL_W, 232)
-  b:SetPoint("CENTER", 0, 180)
+  b:SetSize(PANEL_W, PANEL_H)
+  b:SetPoint("CENTER", 0, 160)
   b:SetFrameStrata("FULLSCREEN_DIALOG")
   b:EnableMouse(true)
   b:SetMovable(true)
@@ -445,44 +548,114 @@ local function Banner()
     b:SetBackdropColor(0.05, 0.05, 0.07, 0.95)
     b:SetBackdropBorderColor(1, 0.82, 0, 1)
   end
+  b.below = {} -- { frame, point, relPoint, x, y }: moved down when the chips need a third row
+  local function Below(f, point, relPoint, x, y)
+    b.below[#b.below + 1] = { f, point, relPoint, x, y }
+    f:SetPoint(point, b, relPoint, x, y)
+  end
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("TOP", 0, -12)
   b.help = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   b.help:SetPoint("TOP", b.text, "BOTTOM", 0, -6)
   b.help:SetWidth(PANEL_W - 30)
-  b.help:SetText("Left-click or drag over your bag slots to paint. Right-click clears.\nEsc or Done when you're finished.")
-  -- area chips
+  b.help:SetText("Left-click or drag over your bag slots to paint. Right-click a slot or an area for more.\nEsc or Done when you're finished.")
+
+  -- area chips: click picks it, right-click = everything about it
   b.chips = {}
   for i = 1, MAX_CHIPS do
-    local chip = CreateFrame("Button", nil, b, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    chip:SetSize(104, 22)
-    if chip.SetBackdrop then
-      chip:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-      chip:SetBackdropColor(0.1, 0.1, 0.12, 1)
-    end
-    chip.swatch = chip:CreateTexture(nil, "OVERLAY")
-    chip.swatch:SetSize(10, 10)
-    chip.swatch:SetPoint("LEFT", 6, 0)
-    chip.label = chip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    chip.label:SetPoint("LEFT", chip.swatch, "RIGHT", 5, 0)
-    chip.label:SetPoint("RIGHT", -4, 0)
-    chip.label:SetJustifyH("LEFT")
-    chip.label:SetWordWrap(false)
-    chip:SetScript("OnClick", function(self) SetLayoutSelection(self.zoneID, nil) end)
+    local chip = Chip(b)
+    chip:SetScript("OnClick", function(self, mouse)
+      if mouse == "RightButton" then
+        Safely("area menu", function() AreaMenu(self, ZoneByID(self.zoneID)) end)
+      else
+        SetLayoutSelection(self.zoneID, nil)
+      end
+    end)
     chip:SetScript("OnEnter", function(self)
+      local z = ZoneByID(self.zoneID)
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
-      GameTooltip:AddLine("Paint with this area")
+      GameTooltip:AddLine(z and ZoneLabel(z) or "Area")
+      if z then
+        GameTooltip:AddLine(AreaWhat(z), 1, 1, 1)
+        GameTooltip:AddLine(ZoneSize(z.id) .. " slots painted", 0.6, 0.6, 0.6)
+      end
+      GameTooltip:AddLine("Click: paint with it. Right-click: what goes here, rename, color, items, delete...", 0.6, 0.6, 0.6, true)
       GameTooltip:Show()
     end)
     chip:SetScript("OnLeave", GameTooltip_Hide)
     b.chips[i] = chip
   end
+  b.newChip = Chip(b)
+  b.newChip.swatch:SetColorTexture(1, 0.82, 0, 1)
+  b.newChip.label:SetText("|cffffd100+ New area|r")
+  b.newChip:SetScript("OnClick", function(self) Safely("new area", NewAreaMenu, self) end)
+  b.newChip:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("New area")
+    GameTooltip:AddLine("Pick what goes in it: a profession's mats, cloth, herbs, potions, food, gear, gray junk, your own list, or keep it clear for loot.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  b.newChip:SetScript("OnLeave", GameTooltip_Hide)
   b.noAreas = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  b.noAreas:SetPoint("TOP", 0, -66)
-  b.noAreas:SetText("No areas yet: make one in the Layout window (New area).")
+  b.noAreas:SetPoint("TOP", 0, -90)
+  b.noAreas:SetText("No areas yet: click + New area.")
+
+  -- the picked area: name, what goes in it, its item list, A-Z, delete
+  local row = CreateFrame("Frame", nil, b)
+  row:SetSize(PANEL_W - 24, 22)
+  Below(row, "TOPLEFT", "TOPLEFT", 12, -118)
+  b.areaRow = row
+  local name = CreateFrame("EditBox", nil, row, "InputBoxTemplate")
+  name:SetSize(116, 20)
+  name:SetPoint("LEFT", 8, 0)
+  name:SetAutoFocus(false)
+  name:SetMaxLetters(24)
+  b.nameHint = name:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  b.nameHint:SetPoint("LEFT", 4, 0)
+  b.nameHint:SetText("name (optional)")
+  name:SetScript("OnTextChanged", function(self, user)
+    b.nameHint:SetShown((self:GetText() or "") == "")
+    if not user then return end
+    local z = SelectedArea()
+    if z then z.name = self:GetText(); LayoutChanged() end
+  end)
+  name:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+  name:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  name:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("Area name")
+    GameTooltip:AddLine("Empty: it's named after what goes in it.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  name:SetScript("OnLeave", GameTooltip_Hide)
+  b.nameBox = name
+  b.what = SmallButton(row, "What goes here", 168, function(self) AreaWhatMenu(self) end, function(t)
+    t:AddLine("What goes here")
+    t:AddLine("A profession's mats (with Tradekeeper), crafting mats by type (cloth, herbs, metal...), potions, food, scrolls, quest items, gear, gray junk... \"Only its list\" = just the items on its list (or nothing: keeps it clear).", 1, 1, 1, true)
+  end, 22)
+  b.what:SetPoint("LEFT", name, "RIGHT", 8, 0)
+  local arrow = b.what:CreateTexture(nil, "OVERLAY")
+  arrow:SetTexture("Interface\\Buttons\\Arrow-Down-Up")
+  arrow:SetSize(12, 12)
+  arrow:SetPoint("RIGHT", -8, -2)
+  b.items = SmallButton(row, "Items (0)", 82, function() ToggleAreaItems() end, function(t)
+    t:AddLine("Items on its list")
+    t:AddLine("Any items you name go to this area first, before anything else. Works for things that aren't mats too.", 1, 1, 1, true)
+  end, 22)
+  b.items:SetPoint("LEFT", b.what, "RIGHT", 4, 0)
+  b.az = SmallButton(row, "A-Z", 44, function() ToggleAreaAZ() end, function(t)
+    t:AddLine("Sort A-Z")
+    t:AddLine("Keep this area's items in name order (Tidy puts them in order).", 1, 1, 1, true)
+  end, 22)
+  b.az:SetPoint("LEFT", b.items, "RIGHT", 4, 0)
+  b.del = SmallButton(row, "Delete area", 90, function() AskDeleteArea() end, function(t)
+    t:AddLine("Delete this area")
+    t:AddLine("Its slots go back to being free. Nothing moves.", 1, 1, 1, true)
+  end, 22)
+  b.del:SetPoint("LEFT", b.az, "RIGHT", 4, 0)
+
   -- brushes
   b.brushes = {}
-  local prev
   local bx0 = -((#BRUSH_GLYPHS) * 26 - 4) / 2
   for i, d in ipairs(BRUSH_GLYPHS) do
     local btn = IconButton(b, 22, nil, function() SetLayoutSelection(nil, d[1]) end, function(t)
@@ -491,8 +664,7 @@ local function Banner()
     end)
     btn.icon:SetColorTexture(0.06, 0.06, 0.08, 1)
     btn.glyph = {}
-    local pictures = { pin = { "Interface\\COMMON\\Indicator-Yellow", 14 }, move = { "Interface\\CURSOR\\Point", 16 },
-      erase = { "Interface\\Buttons\\UI-GroupLoot-Pass-Up", 16 } }
+    local pictures = { pin = { "Interface\\COMMON\\Indicator-Yellow", 14 }, move = { "Interface\\CURSOR\\Point", 16 } }
     if pictures[d[4]] then
       local p = btn:CreateTexture(nil, "OVERLAY")
       p:SetTexture(pictures[d[4]][1])
@@ -516,41 +688,75 @@ local function Banner()
     btn.sel:SetPoint("CENTER")
     btn.sel:SetSize(22 * 1.8, 22 * 1.8)
     btn.sel:Hide()
-    btn:SetPoint("TOPLEFT", b, "TOP", bx0 + (i - 1) * 26, -124)
+    Below(btn, "TOPLEFT", "TOP", bx0 + (i - 1) * 26, -150)
     btn.key = d[1]
     b.brushes[i] = btn
-    prev = btn
   end
   b.modePaint = SmallButton(b, "Paint", 70, function() SetLayoutMode("paint") end, function(t)
     t:AddLine("Paint mode")
     t:AddLine("Clicking slots paints them with the area you picked (or pins, with the Pin brush).", 1, 1, 1, true)
   end, 22)
-  b.modePaint:SetPoint("TOPLEFT", 16, -124)
+  Below(b.modePaint, "TOPLEFT", "TOPLEFT", 16, -150)
   b.modeDelete = SmallButton(b, "Delete", 70, function() SetLayoutMode("delete") end, function(t)
     t:AddLine("Delete mode")
     t:AddLine("Clicking slots clears their paint (or unpins, with the Pin brush). Same brushes: slot, row, column, whole bag.", 1, 1, 1, true)
   end, 22)
   b.modeDelete:SetPoint("LEFT", b.modePaint, "RIGHT", 4, 0)
   b.desc = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  b.desc:SetPoint("TOP", 0, -154)
   b.desc:SetWidth(PANEL_W - 40)
-  -- Use the grid / Done
-  b.grid = SmallButton(b, "Use the grid", 110, function()
-    StopBagPaint()
-    if ToggleLayout and not (LayoutWindow and LayoutWindow() and LayoutWindow():IsShown()) then ToggleLayout() end
-  end, function(t)
+  Below(b.desc, "TOP", "TOP", 0, -180)
+
+  -- how the layout behaves (this character's layout)
+  local function Switch(label, get, set, tip)
+    local t = ToggleRow(b, nil, label, tip, function() LayoutChanged() end)
+    t.get, t.set = get, set
+    return t
+  end
+  b.toggles = {
+    Switch("Use this layout", function() return Layout().on end, function() local l = Layout(); l.on = not l.on end,
+      "Things go where you painted, in the bank and in your bags. Off: the first free slot, like the game does."),
+    Switch("Rearrange on sorts", function() return Layout().rearrange end, function() local l = Layout(); l.rearrange = not l.rearrange end,
+      "Every sort also moves what's already in your bags and bank into its area or pin, and things that don't belong out of painted areas. Off: only things being moved follow the layout (Tidy still works)."),
+    Switch("Full: use free slots", function() return Layout().full ~= "keep" end,
+      function() local l = Layout(); l.full = (l.full == "keep") and "free" or "keep" end,
+      "When an item's areas are full, put it in a free slot (one no area owns). Off: leave it where it is."),
+  }
+  for i, t in ipairs(b.toggles) do Below(t, "TOPLEFT", "TOPLEFT", 9 + (i - 1) * (COL_W + 4), -210) end
+
+  -- bottom row
+  b.grid = SmallButton(b, "Use the grid", 104, function() ToggleLayout(); RefreshBanner() end, function(t)
     t:AddLine("Use the grid")
-    t:AddLine("Stop painting on your bags and paint in the Layout window's grid instead.", 1, 1, 1, true)
+    t:AddLine("Our own bag window to paint on: any of your bags or the bank's, even when they're closed.", 1, 1, 1, true)
   end, 22)
   b.grid:SetPoint("BOTTOMLEFT", 12, 10)
-  b.done = SmallButton(b, "Done", 90, function() StopBagPaint() end, nil, 22)
+  b.tidy = SmallButton(b, "Tidy", 60, function() TidyBank(true) end, function(t)
+    t:AddLine("Tidy now")
+    t:AddLine("Moves things to where you painted: inside your bags anywhere, inside the bank when it's open. Nothing goes between the two.", 1, 1, 1, true)
+  end, 22)
+  b.tidy:SetPoint("LEFT", b.grid, "RIGHT", 6, 0)
+  b.vendor = SmallButton(b, "Vendor list", 86, function() ToggleMarks() end, function(t)
+    t:AddLine("Vendor list")
+    t:AddLine("What's in your To vendor and To destroy areas. Sells at a vendor when you click.", 1, 1, 1, true)
+  end, 22)
+  b.vendor:SetPoint("LEFT", b.tidy, "RIGHT", 4, 0)
+  b.copy = SmallButton(b, "Copy from", 84, function(self) CopyLayoutMenu(self) end, function(t)
+    t:AddLine("Copy from another character")
+    t:AddLine("Replaces this character's areas and pins with theirs. Each character keeps its own layout.", 1, 1, 1, true)
+  end, 22)
+  b.copy:SetPoint("LEFT", b.vendor, "RIGHT", 4, 0)
+  b.options = SmallButton(b, "Options", 70, function() OpenOptions() end, function(t)
+    t:AddLine("Options")
+    t:AddLine("Bag Painter's settings (/bp options).", 1, 1, 1, true)
+  end, 22)
+  b.options:SetPoint("LEFT", b.copy, "RIGHT", 4, 0)
+  b.done = SmallButton(b, "Done", 70, function() StopBagPaint() end, nil, 22)
+  b.done:SetPoint("BOTTOMRIGHT", -12, 10)
   -- ? = a short tour of this panel
   b.help2 = SmallButton(b, "?", 24, function() StartPaintTour() end, function(t)
     t:AddLine("How this works")
     t:AddLine("A short tour of this panel.", 1, 1, 1, true)
   end, 22)
   b.help2:SetPoint("TOPRIGHT", -8, -8)
-  b.done:SetPoint("BOTTOMRIGHT", -12, 10)
   b:EnableKeyboard(true)
   if b.SetPropagateKeyboardInput then b:SetPropagateKeyboardInput(true) end
   b:SetScript("OnKeyDown", function(self, key)
@@ -568,21 +774,26 @@ end
 function BannerText()
   local sel, brush = LayoutSelection()
   local z = sel and ZoneByID(sel)
-  local what = (brush == "pin") and "pinning items" or (z and ("painting " .. ZoneLabel(z)) or "pick an area in Layout first")
-  return "Bag Painter: " .. what .. " on your bags"
+  if brush == "pin" then return "Bag Painter: pinning items" end
+  if brush == "move" then return "Bag Painter: move things, they stay where you drop them" end
+  return z and ("Bag Painter: painting " .. ZoneLabel(z)) or "Bag Painter: make an area first (+ New area)"
 end
 
-function StartBagPaint()
+-- withGrid: opened together with the grid, so the panel stays up even when the bags
+-- themselves can't be painted (the grid is the bag then)
+function StartBagPaint(withGrid)
   if InCombatLockdown() then return Print("After combat.") end
-  if not BagPaintWorks() then
+  local onBags = BagPaintWorks()
+  if not onBags and not withGrid then
     return Print(BagPaintNote())
   end
   painting = true
-  if OpenAllBags then pcall(OpenAllBags) end
+  if onBags and OpenAllBags then pcall(OpenAllBags) end
   if ns.RefreshLayout then Safely("layout", ns.RefreshLayout) end
   local b = Banner()
   b:Show()
   RefreshBanner()
+  if not onBags then return end
   -- bag windows can take a moment to draw: scan now and again shortly
   C_Timer.After(0.2, function()
     if not painting then return end
@@ -590,6 +801,8 @@ function StartBagPaint()
     C_Timer.After(0.8, function()
       if not painting then return end
       n = Rescan()
+      local lw = LayoutWindow and LayoutWindow()
+      if n == 0 and lw and lw:IsShown() then return end -- painting in the grid: the panel stays
       if n == 0 then
         local name = BagAddonName()
         if name then
@@ -625,6 +838,11 @@ function StopBagPaint()
   if ticker then ticker:Cancel(); ticker = nil end
   for _, o in ipairs(overlays) do o:Hide(); o.button = nil end
   if banner then banner:Hide() end
+  -- the grid and the item list belong to the panel
+  local lw = LayoutWindow and LayoutWindow()
+  if lw and lw:IsShown() then lw:Hide() end
+  local items = AreaItemsWindow and AreaItemsWindow()
+  if items and items:IsShown() then items:Hide() end
   if ns.RefreshLayout then Safely("layout", ns.RefreshLayout) end
 end
 

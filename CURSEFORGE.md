@@ -8,7 +8,7 @@ Open your bags and type /bp (or set a key in Key Bindings). A little panel shows
 
 ## What you can paint
 
-* **Areas for anything**: potions and elixirs, food and drink, bandages, oils, scrolls, quest items, gear, recipes, keys, gray junk, and a profession's mats if you use Tradekeeper
+* **Areas for anything**: cloth, leather, metal, herbs and other mats by type, potions and elixirs, food and drink, bandages, oils, scrolls, quest items, gear, recipes, keys, gray junk, and a profession's mats if you use Tradekeeper
 * **Your own lists**: an area for exactly the items you pick
 * **Pins**: one item in one exact slot, always
 * **Move to pin**: switch to Move, move things around like normal, and wherever you drop something it gets pinned there
@@ -31,7 +31,8 @@ Bag addons that organize themselves, like BetterBags, decide where things show u
 * Paint and Delete modes, brushes for a slot, a row, a column or a whole bag
 * Right-click any slot for options
 * A short tour on the panel (the ? button)
-* A grid window when your bags are closed (/bp layout)
+* Everything's on that one panel: right-click an area or a slot for more
+* Use the grid: our own bag to paint on when your bags are closed (/bp layout)
 * Key bindings for painting, the grid, Tidy and the vendor list
 * Clean Up Bags runs a tidy afterwards (you can turn that off in /bp options)
 

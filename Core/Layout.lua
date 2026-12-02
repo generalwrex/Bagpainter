@@ -124,6 +124,16 @@ AREA_KINDS = {
   { "bandages", "Bandages", function(id) local c, s = ItemClass(id); return c == 0 and s == 7 end },
   { "enhance", "Oils and enhancements", function(id) local c, s = ItemClass(id); return c == 0 and s == 6 end },
   { "consumables", "All consumables", function(id) local c = ItemClass(id); return c == 0 and not IsScroll(id) end },
+  -- crafting mats by item type (works without Tradekeeper; with it, a profession's own mats are exact)
+  { "tradegoods", "All trade goods", function(id) return ItemClass(id) == 7 end, trade = true },
+  { "cloth", "Cloth", function(id) local c, s = ItemClass(id); return c == 7 and s == 5 end, trade = true },
+  { "leather", "Leather and hides", function(id) local c, s = ItemClass(id); return c == 7 and s == 6 end, trade = true },
+  { "metal", "Metal and stone", function(id) local c, s = ItemClass(id); return c == 7 and s == 7 end, trade = true },
+  { "herbs", "Herbs", function(id) local c, s = ItemClass(id); return c == 7 and s == 9 end, trade = true },
+  { "cookmats", "Cooking ingredients", function(id) local c, s = ItemClass(id); return c == 7 and s == 8 end, trade = true },
+  { "enchmats", "Enchanting mats", function(id) local c, s = ItemClass(id); return c == 7 and s == 12 end, trade = true },
+  { "elemental", "Elemental", function(id) local c, s = ItemClass(id); return c == 7 and s == 10 end, trade = true },
+  { "parts", "Parts and devices", function(id) local c, s = ItemClass(id); return c == 7 and (s == 1 or s == 2 or s == 3) end, trade = true },
   { "scrolls", "Scrolls", IsScroll },
   { "deciphered", "Deciphered scrolls", function(id)
       local sk = SK()

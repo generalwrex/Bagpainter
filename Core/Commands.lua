@@ -6,7 +6,7 @@ local ADDON, ns = ...; ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns 
 
 local HELP = {
   "/bp  paint on your bags (start or stop)",
-  "/bp layout  the grid window: areas, options, every bag",
+  "/bp layout  the grid: our own bag to paint on (any bag, even closed)",
   "/bp tidy  put things in their painted spots",
   "/bp vendor  what's in your To vendor / To destroy areas",
   "/bp tour  a short tour of the painting panel",

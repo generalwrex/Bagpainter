@@ -7,7 +7,6 @@ local ADDON, ns = ...; ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns 
 local settingsWindow
 
 local OPTIONS = {
-  { "layoutPaintBags", "Layout window paints on your bags", "Opening the Layout window starts painting right on your open bags. Off: use Paint my bags (/bp)." },
   { "tidyAfterCleanup", "Clean Up Bags runs Tidy", "After the game's Clean Up Bags (or the bank's), Tidy puts your painted areas and pinned items back. Only with your layout on." },
   { "moduleMarks", "Vendor areas", "To vendor and To destroy areas, and the vendor list at vendors. Off: those area types and the list go away." },
   { "vendorAsk", "Vendor list at vendors", "At a vendor, when your To vendor / To destroy areas have something in them, the vendor list opens beside it. Nothing happens until you click." },

@@ -40,7 +40,7 @@ local function TakeOverFromTradekeeper()
       if not mine.layout then mine.layout = CopyDeep(s.layout) end
     end
   end
-  for _, k in ipairs({ "layoutPaintBags", "tidyAfterCleanup", "vendorAsk", "theme" }) do
+  for _, k in ipairs({ "tidyAfterCleanup", "vendorAsk", "theme" }) do
     if tk[k] ~= nil then db[k] = tk[k] end
   end
   for _, k in ipairs({ "forSale", "toDestroy", "bagPaintBroken", "bankSizes" }) do
