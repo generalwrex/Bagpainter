@@ -32,6 +32,7 @@ DEFAULTS = {
   layoutPaintBags = true,  -- opening the Layout window starts painting right on your bags
   tidyAfterCleanup = true, -- the game's Clean Up Bags is followed by Tidy (painted areas, pins)
   vendorAsk = true,        -- at a vendor, open the vendor list when your vendor areas have something
+  bagCategories = true,    -- BetterBags (and bag addons like it): each area becomes a category
   moduleMarks = true,      -- vendor areas (To vendor / To destroy) and the vendor list
   theme = "classic",
   showErrors = false,

@@ -1015,6 +1015,19 @@ function RefreshLayout()
   w.bankLabel:SetShown(not onBags)
   if onBags then for _, b in pairs(w.tabButtons) do b:Hide() end end
   if ns.RefreshBagPaint then Safely("bag paint", ns.RefreshBagPaint) end
+  -- BetterBags categories follow the areas: redo them only when an area itself changed
+  local sig = {}
+  for _, z in ipairs(l.zones) do
+    local n, x = 0, 0
+    for _ in pairs(z.items or {}) do n = n + 1 end
+    for _ in pairs(z.exclude or {}) do x = x + 1 end
+    sig[#sig + 1] = table.concat({ z.id, ZoneLabel(z), tostring(z.line), tostring(z.kind), n, x }, ":")
+  end
+  sig = table.concat(sig, "|")
+  if sig ~= lastAreaSig then
+    lastAreaSig = sig
+    if RefreshBagCategories then RefreshBagCategories() end
+  end
 end
 ns.RefreshLayout = RefreshLayout
 

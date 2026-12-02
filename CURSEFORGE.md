@@ -22,7 +22,9 @@ Paint a To vendor area and drop junk in it. At a vendor, Bag Painter lists what'
 
 ## Works with your bags
 
-It paints on top of whatever draws your bags: the game's own bags, Bagnon, BetterBags and others. It paints every slot it can read. Your bank and bank bags too, and the reagent bag.
+Best with **Bagnon** or the game's own bags (combined or one bag at a time): you paint right on the real slots, your bank and bank bags too, and the reagent bag.
+
+Bag addons that organize themselves, like BetterBags, decide where things show up on their own, so there's no slot to paint. With those, Bag Painter gives each of your areas a category instead, so your areas still show up as groups.
 
 ## Easy or detailed
 
@@ -33,9 +35,9 @@ It paints on top of whatever draws your bags: the game's own bags, Bagnon, Bette
 * Key bindings for painting, the grid, Tidy and the vendor list
 * Clean Up Bags runs a tidy afterwards (you can turn that off in /bp options)
 
-## Goes great with
+## Works with [Tradekeeper](https://www.curseforge.com/wow/addons/tradekeeper)!
 
-**Tradekeeper** sorts your crafting mats at the bank, and uses Bag Painter for where they go.
+Tradekeeper sorts your crafting mats at the bank, and puts them where you painted them: it adds an area for each of your professions' mats.
 
 ## Found a bug?
 

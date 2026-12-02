@@ -19,6 +19,7 @@ Core\Util.lua
 Core\Bags.lua
 Core\Layout.lua
 Core\Marks.lua
+Core\BagCategories.lua
 Core\Mover.lua
 UI\Theme.lua
 UI\Widgets.lua
