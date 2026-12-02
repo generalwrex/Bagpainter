@@ -490,7 +490,7 @@ local cleanupWatch = CreateFrame("Frame")
 cleanupWatch:RegisterEvent("BAG_UPDATE_DELAYED")
 cleanupWatch:SetScript("OnEvent", function() lastBagUpdate = GetTime() end)
 local function AfterCleanup()
-  if not (db and db.tidyAfterCleanup and LayoutOn and LayoutOn()) or cleanupPending then return end
+  if not (db and Settings().tidyAfterCleanup and LayoutOn and LayoutOn()) or cleanupPending then return end
   cleanupPending = true
   lastBagUpdate = GetTime()
   local function Check()

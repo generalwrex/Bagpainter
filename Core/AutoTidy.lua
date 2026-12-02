@@ -52,7 +52,7 @@ ev:RegisterEvent("BANKFRAME_OPENED")
 ev:SetScript("OnEvent", function(_, event)
   if not db then return end
   if event == "ITEM_PUSH" then
-    if db.autoTidyLoot then newItems = true end
+    if Settings().autoTidyLoot then newItems = true end
   elseif event == "BAG_UPDATE_DELAYED" then
     if newItems then
       newItems = false
@@ -60,13 +60,13 @@ ev:SetScript("OnEvent", function(_, event)
     end
   elseif event == "BANKFRAME_OPENED" then
     -- after the bank has drawn (and anything else that sorts at the bank has gone first)
-    if db.autoTidyBank then Soon(2.5) end
+    if Settings().autoTidyBank then Soon(2.5) end
   end
 end)
 
 -- Opening your bags (the game's bag functions; bag addons call them too)
 local function OnBagsOpened()
-  if db and db.autoTidyBags then Soon(0.3) end
+  if db and Settings().autoTidyBags then Soon(0.3) end
 end
 for _, name in ipairs({ "OpenAllBags", "ToggleAllBags", "OpenBackpack", "ToggleBackpack" }) do
   if type(_G[name]) == "function" then hooksecurefunc(name, OnBagsOpened) end

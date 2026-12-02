@@ -121,13 +121,13 @@ function ToggleRow(parent, key, label, tip, onChange)
   row.value:SetJustifyH("RIGHT")
   function row:Refresh()
     local on
-    if self.get then on = self.get() else on = db[key] end
+    if self.get then on = self.get() else on = Settings()[key] end
     self.value:SetText(on and "|cff40ff40on|r" or "|cff808080off|r")
   end
   row:SetScript("OnClick", function(self)
     Safely("toggle " .. label, function()
       if self.locked and self.locked() then return end
-      if self.set then self.set() else db[key] = not db[key] end
+      if self.set then self.set() else local c = Settings(); c[key] = not c[key] end
       if onChange then onChange() end
       self:Refresh()
     end)
@@ -141,7 +141,7 @@ function ToggleRow(parent, key, label, tip, onChange)
       if self.locked and self.locked() then
         GameTooltip:AddLine("Just looking: you don't have this profession on this character", 1, 0.5, 0.25, true)
       else
-        GameTooltip:AddLine("Click to turn " .. ((self.get and self.get() or (not self.get and db[key])) and "off" or "on"), 0.6, 0.6, 0.6)
+        GameTooltip:AddLine("Click to turn " .. ((self.get and self.get() or (not self.get and Settings()[key])) and "off" or "on"), 0.6, 0.6, 0.6)
       end
       GameTooltip:Show()
     end)

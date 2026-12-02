@@ -51,7 +51,7 @@ function IsSimple() return false end
 MODULES = {
   { "Marks", "Vendor areas", "To vendor and To destroy areas, and the vendor list that opens at vendors (sell or destroy what's in them, you confirm first)." },
 }
-function ModuleOn(key) return not (db and db["module" .. key] == false) end
+function ModuleOn(key) return not (db and Settings()["module" .. key] == false) end
 function NeedModule(key)
   if ModuleOn(key) then return true end
   for _, m in ipairs(MODULES) do
@@ -79,7 +79,7 @@ function RecordError(label, err)
     list[#list + 1] = { at = time(), where = tostring(label), error = err }
     while #list > 30 do table.remove(list, 1) end
   end
-  if BagpainterDB and BagpainterDB.showErrors and not shownErrors[err] then
+  if db and Settings().showErrors and not shownErrors[err] then
     shownErrors[err] = true
     Print("|cffff5555error in " .. tostring(label) .. ":|r " .. err .. " |cff999999(/bp bug to report)|r")
   end
@@ -119,6 +119,29 @@ function MySettings(key)
   if not s then s = {}; db.charSettings[key] = s end
   return s
 end
+-- Settings: shared by every character (in db), or this character's own copy when "This
+-- character's own settings" is ticked (MySettings().ownSettings; its copy starts from the shared
+-- ones). Layouts are always per character; account data (guild layouts, marks, errors) stays shared.
+SETTING_KEYS = { "tidyAfterCleanup", "autoTidyLoot", "autoTidyBags", "autoTidyBank", "paintAdvanced", "vendorAsk", "bagCategories", "moduleMarks", "minimapButton", "minimapAngle", "theme", "showErrors", "setupDone", "tourSeen" }
+function Settings()
+  if not db then return DEFAULTS end
+  local s = MySettings()
+  if not s.ownSettings then return db end
+  if not s.cfg then
+    s.cfg = {}
+    for _, k in ipairs(SETTING_KEYS) do s.cfg[k] = CopyDeep(db[k]) end
+  end
+  return s.cfg
+end
+function OwnSettings() return db and MySettings().ownSettings and true or false end
+function SetOwnSettings(on)
+  MySettings().ownSettings = on and true or nil
+  -- the look and the minimap button follow the settings you switched to
+  if ApplyTheme then Safely("theme", ApplyTheme) end
+  if ns.UpdateMinimapButton then Safely("minimap button", ns.UpdateMinimapButton) end
+  if ns.RefreshBagPaint then Safely("bag paint", ns.RefreshBagPaint) end
+end
+
 function CopyDeep(t)
   if type(t) ~= "table" then return t end
   local out = {}

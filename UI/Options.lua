@@ -33,7 +33,7 @@ local function Build()
   if w.SetTitle then w:SetTitle("Bag Painter Settings") end
   if w.SetPortraitToAsset then w:SetPortraitToAsset(ICON)
   elseif w.SetPortraitTextureRaw then w:SetPortraitTextureRaw(ICON) end
-  w:SetSize(440, 480)
+  w:SetSize(440, 500)
   w:SetPoint("CENTER")
   TopWindow(w)
   w:SetMovable(true)
@@ -52,15 +52,24 @@ local function Build()
   w:HookScript("OnShow", function() Safely("theme", ApplyTheme) end)
   tinsert(UISpecialFrames, "BagpainterSettings")
 
-  local prev
+  -- shared settings, or this character's own (off: every character uses the same ones)
   local rows = {}
+  local own = ToggleRow(w, nil, "This character's own settings",
+    "On: everything below is just for this character (it starts as a copy of the shared settings). Off: every character shares the same settings. Layouts are always per character.",
+    function() for _, r in ipairs(rows) do r:Refresh() end; if w.RefreshTheme then w.RefreshTheme() end end)
+  own.get = OwnSettings
+  own.set = function() SetOwnSettings(not OwnSettings()) end
+  own:SetWidth(392)
+  own:SetPoint("TOPLEFT", 24, -70)
+  rows[#rows + 1] = own
+  local prev = own
   for _, o in ipairs(OPTIONS) do
     local row = ToggleRow(w, o[1], o[2], o[3], function()
       if ns.RefreshLayout then Safely("layout", ns.RefreshLayout) end
       if ns.UpdateMinimapButton then Safely("minimap button", ns.UpdateMinimapButton) end
     end)
     row:SetWidth(392)
-    if prev then row:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -2) else row:SetPoint("TOPLEFT", 24, -70) end
+    row:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == own and -8 or -2)
     rows[#rows + 1] = row
     prev = row
   end
@@ -73,13 +82,13 @@ local function Build()
   local themeButtons = {}
   local function RefreshThemeButtons()
     for key, b in pairs(themeButtons) do
-      if db.theme == key then b:LockHighlight() else b:UnlockHighlight() end
-      b:SetText((db.theme == key and "> " or "") .. b.label)
+      if Settings().theme == key then b:LockHighlight() else b:UnlockHighlight() end
+      b:SetText((Settings().theme == key and "> " or "") .. b.label)
     end
   end
   for i, t in ipairs({ { "classic", "Classic" }, { "modern", "Modern" } }) do
     local b = SmallButton(w, t[2], 100, function()
-      db.theme = t[1]
+      Settings().theme = t[1]
       Safely("theme", ApplyTheme)
       RefreshThemeButtons()
     end)
@@ -88,6 +97,7 @@ local function Build()
     themeButtons[t[1]] = b
   end
   w:HookScript("OnShow", function() Safely("settings theme", RefreshThemeButtons) end)
+  w.RefreshTheme = RefreshThemeButtons
 
   -- Into the painter
   local paint = SmallButton(w, "Paint my bags", 120, function() w:Hide(); StartBagPaint() end)

@@ -17,7 +17,7 @@ end
 
 -- The category for an item: the name of the first area that wants it, or nil
 function AreaCategory(id)
-  if not (id and db and db.bagCategories) then return nil end
+  if not (id and db and Settings().bagCategories) then return nil end
   for _, z in ipairs(Layout().zones) do
     if ZoneWants(z, id) then return ZoneLabel(z) end
   end

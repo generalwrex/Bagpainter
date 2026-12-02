@@ -220,7 +220,7 @@ function StartPaintTour()
 end
 
 function EndTour()
-  db.tourSeen = true
+  Settings().tourSeen = true
   if callout and callout.openedLayout then
     callout.openedLayout = nil
     local lw = LayoutWindow and LayoutWindow()

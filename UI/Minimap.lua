@@ -2,7 +2,7 @@
 -- Read the LICENSE file before using any of this code.
 -- Bag Painter: UI/Minimap.lua
 -- The minimap button: click paints your bags, Shift-click opens the grid, right-click opens
--- Options, drag moves it around the minimap. Setting minimapButton; where it sits is db.minimapAngle.
+-- Options, drag moves it around the minimap. Setting minimapButton; where it sits is Settings().minimapAngle.
 
 local ADDON, ns = ...
 ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
@@ -19,7 +19,7 @@ local function Radius()
 end
 
 local function Place()
-  local angle = math.rad(db.minimapAngle or 200)
+  local angle = math.rad(Settings().minimapAngle or 200)
   local radius = Radius()
   button:ClearAllPoints()
   button:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
@@ -58,7 +58,7 @@ local function Create()
       local mx, my = Minimap:GetCenter()
       local scale = Minimap:GetEffectiveScale()
       local cx, cy = GetCursorPosition()
-      db.minimapAngle = math.deg(math.atan2(cy / scale - my, cx / scale - mx))
+      Settings().minimapAngle = math.deg(math.atan2(cy / scale - my, cx / scale - mx))
       Place()
     end)
   end)
@@ -80,11 +80,11 @@ end
 function UpdateMinimapButton()
   if not (Minimap and db) then return end
   if not button then
-    if not db.minimapButton then return end
+    if not Settings().minimapButton then return end
     Create()
   end
   Place()
-  button:SetShown(db.minimapButton and true or false)
+  button:SetShown(Settings().minimapButton and true or false)
 end
 ns.UpdateMinimapButton = UpdateMinimapButton
 

@@ -278,7 +278,7 @@ ns.ToggleMarks = ToggleMarks
 function ns.OnMerchantMarks(open)
   local w = marksWindow
   if open then
-    if not (db.vendorAsk and ModuleOn("Marks") and (#MarkedInBags("sell") > 0 or #MarkedInBags("destroy") > 0)) then
+    if not (Settings().vendorAsk and ModuleOn("Marks") and (#MarkedInBags("sell") > 0 or #MarkedInBags("destroy") > 0)) then
       if w and w:IsShown() then RefreshMarks() end
       return
     end

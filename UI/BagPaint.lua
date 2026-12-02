@@ -508,7 +508,7 @@ function RefreshBanner()
   local rows = math.max(2, math.ceil(total / CHIPS_PER_ROW))
   local dy = (rows - 2) * 26
   -- Simple: the basics (Slot and Bag brushes, no switches row); Advanced: everything
-  local adv = db.paintAdvanced and true or false
+  local adv = Settings().paintAdvanced and true or false
   b:SetHeight(PANEL_H + dy - ((adv or guild) and 0 or 28)) -- the guild note takes the switches' row
   for _, s in ipairs(b.below) do
     s[1]:ClearAllPoints()
@@ -879,7 +879,7 @@ local function Banner()
   end, 22)
   b.help2:SetPoint("TOPRIGHT", -8, -8)
   b.modeBtn = SmallButton(b, "Simple", 84, function()
-    db.paintAdvanced = not db.paintAdvanced
+    Settings().paintAdvanced = not Settings().paintAdvanced
     RefreshBanner()
   end, function(t)
     t:AddLine("Simple or Advanced")

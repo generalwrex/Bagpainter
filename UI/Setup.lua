@@ -3,7 +3,7 @@
 -- Bag Painter: UI/Setup.lua
 -- First open: Simple or Advanced painting, then a few everyday choices, then the tour of the
 -- painting panel (opens your bags and the panel, so you learn it on your real bags).
--- /bp setup runs it again. db.setupDone once you've been through it (closing it counts).
+-- /bp setup runs it again. Settings().setupDone once you've been through it (closing it counts).
 
 local ADDON, ns = ...
 ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
@@ -36,7 +36,7 @@ local function BigChoice(parent, title, text, onClick)
 end
 
 local function Finish(tour)
-  db.setupDone = true
+  Settings().setupDone = true
   if setupWindow then setupWindow:Hide() end
   if not tour then return end
   -- the tour runs on your real bags: open them, start painting, then walk the panel
@@ -76,7 +76,7 @@ local function BuildSetup()
   themed.roots[w] = true
   w:HookScript("OnShow", function() Safely("theme", ApplyTheme) end)
   -- closing it any way counts as done (the defaults stay)
-  w:HookScript("OnHide", function() db.setupDone = true end)
+  w:HookScript("OnHide", function() Settings().setupDone = true end)
 
   -- Page 1: Simple or Advanced painting
   local p1 = CreateFrame("Frame", nil, w)
@@ -88,11 +88,11 @@ local function BuildSetup()
   hello:SetJustifyH("LEFT")
   hello:SetText("Bag Painter lets you paint where things go, right on your bags and bank, and keeps them there.\n\nHow much do you want to see while you paint?")
   local simple = BigChoice(p1, "Simple", "The basics: make an area, pick it, click or drag over your slots. A brush for one slot and one for a whole bag.\n\nSwitch any time on the panel.", function()
-    db.paintAdvanced = false; w.ShowPage(2)
+    Settings().paintAdvanced = false; w.ShowPage(2)
   end)
   simple:SetPoint("TOPLEFT", 24, -100)
   local adv = BigChoice(p1, "Advanced", "Everything: row, column, pin and move brushes, A-Z areas, how the layout behaves at the bank, copying a layout from another character.", function()
-    db.paintAdvanced = true; w.ShowPage(2)
+    Settings().paintAdvanced = true; w.ShowPage(2)
   end)
   adv:SetPoint("TOPRIGHT", -24, -100)
   w.simpleChoice, w.advancedChoice = simple, adv
@@ -114,20 +114,23 @@ local function BuildSetup()
     rows[#rows + 1] = r
     return r
   end
+  local own = Row(nil, "Just for this character", "On: these settings are only for this character. Off: every character shares them (you can change this in /bp options).")
+  own.get = OwnSettings
+  own.set = function() SetOwnSettings(not OwnSettings()); w.RefreshPage2() end
   Row("autoTidyLoot", "Tidy after looting", "New things in your bags (loot, mail, things you buy) go to their painted spot a moment later.")
   Row("autoTidyBags", "Tidy when I open my bags", "Opening your bags puts things where you painted them.")
   Row("autoTidyBank", "Tidy at the bank", "Opening the bank puts things where you painted them, in the bank and in your bags.")
   Row("tidyAfterCleanup", "Clean Up Bags runs Tidy", "After the game's Clean Up Bags, your painted areas and pinned items go back.")
   Row("vendorAsk", "Vendor list at vendors", "What's in your To vendor and To destroy areas gets offered at any vendor. Nothing happens until you click.")
   local mm = Row("minimapButton", "Minimap button", "Click: paint your bags. Shift-click: the grid. Right-click: options.")
-  mm.set = function() db.minimapButton = not db.minimapButton; if ns.UpdateMinimapButton then Safely("minimap button", ns.UpdateMinimapButton) end end
+  mm.set = function() Settings().minimapButton = not Settings().minimapButton; if ns.UpdateMinimapButton then Safely("minimap button", ns.UpdateMinimapButton) end end
   local themeLabel = p2:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   themeLabel:SetPoint("TOPLEFT", 24, -36 - #rows * (ROW_H + 4) - 10)
   themeLabel:SetText("Look")
   w.themeButtons = {}
   for i, t in ipairs({ { "classic", "Classic" }, { "modern", "Modern" } }) do
     local b = SmallButton(p2, t[2], 100, function()
-      db.theme = t[1]
+      Settings().theme = t[1]
       Safely("theme", ApplyTheme)
       w.RefreshPage2()
     end)
@@ -149,7 +152,7 @@ local function BuildSetup()
   function w.RefreshPage2()
     for _, r in ipairs(rows) do r:Refresh() end
     for _, b in ipairs(w.themeButtons) do
-      local on = (db.theme or "classic") == b.key
+      local on = (Settings().theme or "classic") == b.key
       if on then b:LockHighlight() else b:UnlockHighlight() end
       b:SetText((on and "> " or "") .. b.label)
     end
@@ -176,10 +179,10 @@ function SetupWindow() return setupWindow end
 
 -- First time on this account: after login settles, and after Tradekeeper's own setup if it's up
 function MaybeShowSetup()
-  if db.setupDone then return end
+  if Settings().setupDone then return end
   local function Try()
     Safely("setup", function()
-      if db.setupDone then return end
+      if Settings().setupDone then return end
       local tk = _G.TradekeeperSetup
       if InCombatLockdown() or (tk and tk:IsShown()) then return C_Timer.After(2, Try) end
       ShowSetup()

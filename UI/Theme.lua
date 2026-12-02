@@ -47,7 +47,7 @@ PALETTES = {
   },
 }
 
-function Palette() return PALETTES[db and db.theme] or PALETTES.classic end
+function Palette() return PALETTES[db and Settings().theme] or PALETTES.classic end
 ns.Palette = Palette
 
 themed = { windows = {}, sections = {}, strips = {}, tabs = {}, bases = {}, roots = {}, bars = {}, headers = {}, stripes = {} }
