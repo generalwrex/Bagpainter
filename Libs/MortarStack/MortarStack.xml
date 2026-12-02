@@ -1,0 +1,5 @@
+<!-- Copied from MortarStack by tools\sync.ps1. Do not edit here: edit MortarStack and sync again. -->
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script file="MortarStack.lua"/>
+    <Script file="Modules\Version.lua"/>
+</Ui>

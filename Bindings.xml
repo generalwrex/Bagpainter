@@ -1,0 +1,16 @@
+<!-- Bag Painter by generalwrex. Created 2026-12-01. -->
+<!-- Read the LICENSE file before using any of this code. -->
+<Bindings>
+  <Binding name="BAGPAINTER_PAINT" header="BAGPAINTER" category="ADDONS">
+    BagpainterTogglePaint()
+  </Binding>
+  <Binding name="BAGPAINTER_LAYOUT" category="ADDONS">
+    BagpainterToggleLayout()
+  </Binding>
+  <Binding name="BAGPAINTER_TIDY" category="ADDONS">
+    BagpainterTidy()
+  </Binding>
+  <Binding name="BAGPAINTER_VENDOR" category="ADDONS">
+    BagpainterToggleVendor()
+  </Binding>
+</Bindings>

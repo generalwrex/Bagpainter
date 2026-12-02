@@ -1,0 +1,55 @@
+-- Bag Painter by generalwrex. Created 2026-12-01.
+-- Read the LICENSE file before using any of this code.
+-- Bag Painter: Core/Commands.lua
+-- /bp (also /bagpainter) and the key bindings.
+local ADDON, ns = ...; ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G }); setfenv(1, ns.env)
+
+local HELP = {
+  "/bp  paint on your bags (start or stop)",
+  "/bp layout  the grid window: areas, options, every bag",
+  "/bp tidy  put things in their painted spots",
+  "/bp vendor  what's in your To vendor / To destroy areas",
+  "/bp tour  a short tour of the painting panel",
+  "/bp options  settings",
+  "/bp bug  copy-paste info for a bug report",
+}
+
+_G.SLASH_BAGPAINTER1 = "/bp"
+_G.SLASH_BAGPAINTER2 = "/bagpainter"
+_G.SlashCmdList.BAGPAINTER = function(msg)
+  Safely("command", function()
+    local cmd = (msg or ""):match("^%s*(%S*)"):lower()
+    if cmd == "" or cmd == "paint" then ToggleBagPaint()
+    elseif cmd == "layout" or cmd == "grid" then ToggleLayout()
+    elseif cmd == "tidy" then TidyBank(true)
+    elseif cmd == "vendor" or cmd == "marks" then ToggleMarks()
+    elseif cmd == "tour" then
+      if not BagPainting() then StartBagPaint() end
+      C_Timer.After(0.3, function() Safely("tour", StartPaintTour) end)
+    elseif cmd == "options" or cmd == "settings" or cmd == "config" then OpenOptions()
+    elseif cmd == "bug" then ShowBugReport()
+    elseif cmd == "paintinfo" then BagPaintInfo()
+    elseif cmd == "about" then
+      Print("Bag Painter " .. VERSION .. " by " .. AUTHOR)
+      local newest = NewestVersionHeard and NewestVersionHeard()
+      if newest then Print("|cff40ff40A newer version is out: " .. newest .. "|r") end
+    else
+      Print("Commands:")
+      for _, line in ipairs(HELP) do print("  " .. line) end
+    end
+  end)
+end
+
+-- Key bindings (Key Bindings > AddOns > Bag Painter)
+_G.BINDING_HEADER_BAGPAINTER = "Bag Painter"
+_G.BINDING_NAME_BAGPAINTER_PAINT = "Paint my bags (start or stop)"
+_G.BINDING_NAME_BAGPAINTER_LAYOUT = "Open the Layout window"
+_G.BINDING_NAME_BAGPAINTER_TIDY = "Tidy (put things in their painted spots)"
+_G.BINDING_NAME_BAGPAINTER_VENDOR = "Open the vendor list"
+_G.BagpainterTogglePaint = function() Safely("bag paint", ToggleBagPaint) end
+_G.BagpainterToggleLayout = function() Safely("layout", ToggleLayout) end
+_G.BagpainterTidy = function() Safely("tidy", TidyBank, true) end
+_G.BagpainterToggleVendor = function() Safely("vendor", ToggleMarks) end
+
+ns.stamps = ns.stamps or {}
+ns.stamps["Core/Commands.lua"] = VERSION

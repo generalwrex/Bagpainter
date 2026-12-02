@@ -1,0 +1,19 @@
+# Bag Painter by generalwrex. Created 2026-12-01.
+# Read the LICENSE file before using any of this code.
+name: Feature idea
+description: Suggest something new for Bag Painter.
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Bag Painter to do?
+      placeholder: "It would be great if the menu..."
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: How would it help you?
+      description: What are you doing in game when you'd use it?

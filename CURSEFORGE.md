@@ -1,0 +1,42 @@
+# Bag Painter
+
+I wanted my bags to stay the way I set them up, so I made this. You paint where things go, right on your actual bags and bank, and that's where they live from then on. Sorting, looting, the game's Clean Up Bags: it all ends up back in your painted spots.
+
+## How it works
+
+Open your bags and type /bp (or set a key in Key Bindings). A little panel shows up in the middle of the screen. Pick an area, pick a brush, and click or drag over your bag slots. That's it.
+
+## What you can paint
+
+* **Areas for anything**: potions and elixirs, food and drink, bandages, oils, scrolls, quest items, gear, recipes, keys, gray junk, and a profession's mats if you use Tradekeeper
+* **Your own lists**: an area for exactly the items you pick
+* **Pins**: one item in one exact slot, always
+* **Move to pin**: switch to Move, move things around like normal, and wherever you drop something it gets pinned there
+* **Keep clear**: an empty area keeps those slots free for loot
+* **Keep-out lists**: something landing where you don't want it? Keep it out of that area
+* **A-Z**: keep an area in name order
+
+## Vendor areas
+
+Paint a To vendor area and drop junk in it. At a vendor, Bag Painter lists what's in there and sells it when you click. There's a To destroy area too, and it always asks first.
+
+## Works with your bags
+
+It paints on top of whatever draws your bags: the game's own bags, Bagnon, BetterBags and others. It paints every slot it can read. Your bank and bank bags too, and the reagent bag.
+
+## Easy or detailed
+
+* Paint and Delete modes, brushes for a slot, a row, a column or a whole bag
+* Right-click any slot for options
+* A short tour on the panel (the ? button)
+* A grid window when your bags are closed (/bp layout)
+* Key bindings for painting, the grid, Tidy and the vendor list
+* Clean Up Bags runs a tidy afterwards (you can turn that off in /bp options)
+
+## Goes great with
+
+**Tradekeeper** sorts your crafting mats at the bank, and uses Bag Painter for where they go.
+
+## Found a bug?
+
+Type /bp bug in game and paste it in an issue on [GitHub](https://github.com/generalwrex/Bagpainter/issues). Thanks!

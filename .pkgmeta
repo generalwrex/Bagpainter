@@ -1,0 +1,15 @@
+# Bag Painter by generalwrex. Created 2026-12-01.
+# Read the LICENSE file before using any of this code.
+package-as: Bagpainter
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - .github
+  - README.md
+  - CHANGELOG.md
+  - CURSEFORGE.md
+  - .gitignore
+  - .gitattributes
