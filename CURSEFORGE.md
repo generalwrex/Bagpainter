@@ -4,7 +4,9 @@ I wanted my bags to stay the way I set them up, so I made this. You paint where 
 
 ## How it works
 
-Open your bags and type /bp (or set a key in Key Bindings). A little panel shows up in the middle of the screen. Pick an area, pick a brush, and click or drag over your bag slots. That's it.
+Open your bags and type /bp (or set a key in Key Bindings). A little panel shows up in the middle of the screen. Pick an area and click or drag over your bag slots. That's it.
+
+Already have your bags the way you like them? Hit **Learn my bags** and it paints them as they are, nothing moves. Don't want to paint at all? Pick a ready-made layout (Just the basics, Crafter, Gatherer, Adventurer).
 
 ## What you can paint
 
@@ -29,7 +31,7 @@ Bag addons that organize themselves, like BetterBags, decide where things show u
 ## Easy or detailed
 
 * A quick setup the first time, then a short tour on your own bags
-* Simple or Advanced painting: the basics, or every brush and switch
+* Simple or Advanced painting: Simple is just your areas, Learn my bags and Tidy. Advanced is every brush and switch
 * Any color you like for each area
 * Tidies by itself after looting, when you open your bags and at the bank (you can turn each off)
 * Paint and Delete modes, brushes for a slot, a row, a column or a whole bag

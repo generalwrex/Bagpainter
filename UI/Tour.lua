@@ -53,26 +53,30 @@ PAINT_TOUR_STEPS = {
     text = "Click an area to paint with it. Right-click one for everything about it: what goes here, rename, color, its item list, delete." },
   { title = "New area", paint = true, target = PanelPart("newChip"),
     text = "Make an area and pick what goes in it: a profession's mats, cloth, herbs, metal, potions, food, scrolls, gear, gray junk, your own list, or keep it clear for loot." },
-  { title = "This area", paint = true, target = PanelPart("areaRow"),
+  { title = "This area", advanced = true, paint = true, target = PanelPart("areaRow"),
     text = "The picked area: its name, what goes in it, the items on its list (those go here first), A-Z order, and Delete." },
-  { title = "Area color", paint = true, target = PanelPart("colorBtn"),
+  { title = "Area color", advanced = true, paint = true, target = PanelPart("colorBtn"),
     text = "The swatch picks any color for the area you're painting with." },
+  { title = "Learn my bags", paint = true, target = PanelPart("learn"),
+    text = "Already sorted? Learn my bags paints them the way they are now (nothing moves), or pick a ready-made layout. Undo is in there too." },
+  { title = "Painting", simple = true, paint = true, target = PanelPart("help"),
+    text = "Pick an area, then click or drag over slots. Double-click a slot to clear it. Right-click a slot or an area for everything else." },
   { title = "Simple or Advanced", paint = true, target = PanelPart("modeBtn"),
-    text = "Simple shows the basics. Advanced adds the row, column, pin and move brushes, A-Z, the layout switches and Copy from." },
-  { title = "Paint or Delete", paint = true, target = PanelPart("modePaint"),
+    text = "Simple: your areas, Learn my bags, Tidy, nothing else. Advanced adds the brushes, area names and lists, A-Z, the layout switches, the grid and Copy from." },
+  { title = "Paint or Delete", advanced = true, paint = true, target = PanelPart("modePaint"),
     text = "Paint mode paints the slots you click or drag over. Delete mode clears them (or unpins, with the Pin brush)." },
-  { title = "Brushes", paint = true, target = PanelPart("brushes", 1),
+  { title = "Brushes", advanced = true, paint = true, target = PanelPart("brushes", 1),
     text = "The shape you paint with: one slot, a row, a column, or a whole bag. Pin keeps one item in one exact slot." },
-  { title = "Move", paint = true, target = PanelPart("brushes", 6),
+  { title = "Move", advanced = true, paint = true, target = PanelPart("brushes", 6),
     text = "Move lets you move items like normal. Wherever you drop one, it's pinned there and stays." },
-  { title = "Right-click", paint = true, target = PanelPart("desc"),
+  { title = "Right-click", advanced = true, paint = true, target = PanelPart("desc"),
     text = "Right-click any slot for more: paint it as an area (or a new one), a new area just for that item, put the item on a list or keep it out, pin it, clear the slot or the whole bag." },
-  { title = "How it behaves", paint = true, target = PanelPart("toggles", 1),
+  { title = "How it behaves", advanced = true, paint = true, target = PanelPart("toggles", 1),
     text = "Use this layout turns it all on or off. Rearrange on sorts also moves what's already in your bags. Full: use free slots says what happens when an area fills up." },
-  { title = "Use the grid", paint = true, target = PanelPart("grid"),
+  { title = "Use the grid", advanced = true, paint = true, target = PanelPart("grid"),
     text = "Our own bag to paint on: pick any of your bags or the bank's along its top, even when they're closed." },
-  { title = "Tidy and more", paint = true, target = PanelPart("tidy"),
-    text = "Tidy puts things where you painted them now. Vendor list, Copy from another character, and Options sit next to it." },
+  { title = "Tidy", paint = true, target = PanelPart("tidy"),
+    text = "Tidy puts things where you painted them now. It also happens by itself when you loot, open your bags or visit the bank (Options)." },
   { title = "Done", paint = true, target = PanelPart("done"),
     text = "Done (or Esc) stops painting. Tidy, Clean Up Bags and every sort at the bank put things where you painted them." },
 }
@@ -215,7 +219,12 @@ function StartTour() return StartPaintTour() end
 function StartPaintTour()
   if InCombatLockdown() then return Print("After combat.") end
   if not callout then Build() end
-  steps = PAINT_TOUR_STEPS
+  -- Simple painting only tours what Simple shows
+  local adv = Settings().paintAdvanced and true or false
+  steps = {}
+  for _, s in ipairs(PAINT_TOUR_STEPS) do
+    if not ((s.advanced and not adv) or (s.simple and adv)) then steps[#steps + 1] = s end
+  end
   ShowStep(1)
 end
 

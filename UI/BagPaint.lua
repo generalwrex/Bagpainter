@@ -519,6 +519,7 @@ local BRUSH_GLYPHS = {
   { "move", "Move", "Move items around like normal: wherever you drop one, it's pinned there and stays.", "move" },
 }
 local MAX_CHIPS, CHIPS_PER_ROW = 14, 5
+local SIMPLE_H = 158 -- Simple: title, status, help, two rows of areas, the bottom row
 -- Simple painting keeps Slot and Bag; the rest are Advanced
 SIMPLE_HIDES_BRUSH = { row = true, column = true, pin = true, move = true }
 local CHIP_W = 104
@@ -539,7 +540,8 @@ function RefreshBanner()
   elseif z then
     local r, g, bl = ZoneColor(z)
     status = ("Painting |cff%02x%02x%02x%s|r"):format(math.floor(r * 255), math.floor(g * 255), math.floor(bl * 255), ZoneLabel(z))
-  else status = "Make an area first: click |cffffd100+ New area|r" end
+  elseif PaintingGuild() then status = "Make an area first: click |cffffd100+ New area|r"
+  else status = "Click |cffffd100Learn my bags|r, or |cffffd100+ New area|r to paint your own" end
   b.status:SetText(status)
   -- the guild bank (GM and officers): switch between it and your own bags
   b.target:SetShown(CanPaintGuild())
@@ -577,15 +579,18 @@ function RefreshBanner()
   local dy = (rows - 2) * 26
   -- Simple: the basics (Slot and Bag brushes, no switches row); Advanced: everything
   local adv = Settings().paintAdvanced and true or false
-  b:SetHeight(PANEL_H + dy - ((adv or guild) and 0 or 28)) -- the guild note takes the switches' row
+  -- Simple (your bags): the areas, Learn my bags, Tidy, Done. Click or drag paints, double-click
+  -- clears, right-click has the rest. The guild bank always shows the whole panel.
+  local simple = not adv and not guild
+  b:SetHeight(simple and (SIMPLE_H + dy) or (PANEL_H + dy - ((adv or guild) and 0 or 28))) -- the guild note takes the switches' row
   for _, s in ipairs(b.below) do
     s[1]:ClearAllPoints()
     s[1]:SetPoint(s[2], b, s[3], s[4], s[5] - dy)
   end
-  if (not adv and SIMPLE_HIDES_BRUSH[brush]) or (guild and brush == "move") then return SetLayoutSelection(nil, "slot") end
+  if (simple and brush ~= "slot") or (not adv and SIMPLE_HIDES_BRUSH[brush]) or (guild and brush == "move") then return SetLayoutSelection(nil, "slot") end
   local shownBrushes = {}
   for _, bb in ipairs(b.brushes) do
-    bb:SetShown((adv or not SIMPLE_HIDES_BRUSH[bb.key]) and not (guild and bb.key == "move"))
+    bb:SetShown(not simple and (adv or not SIMPLE_HIDES_BRUSH[bb.key]) and not (guild and bb.key == "move"))
     if bb:IsShown() then shownBrushes[#shownBrushes + 1] = bb end
   end
   local bx0 = -(#shownBrushes * 26 - 4) / 2
@@ -597,7 +602,7 @@ function RefreshBanner()
   b.az:SetShown(adv)
 
   -- the picked area
-  b.areaRow:SetShown(z ~= nil)
+  b.areaRow:SetShown(z ~= nil and not simple)
   if z then
     if not b.nameBox:HasFocus() and (b.nameBox:GetText() or "") ~= (z.name or "") then b.nameBox:SetText(z.name or "") end
     b.nameHint:SetShown((b.nameBox:GetText() or "") == "")
@@ -623,6 +628,10 @@ function RefreshBanner()
   if del then b.modeDelete:LockHighlight(); b.modePaint:UnlockHighlight() else b.modePaint:LockHighlight(); b.modeDelete:UnlockHighlight() end
   b.modePaint:SetText((del and "" or "|cffffd100> ") .. "Paint" .. (del and "" or "|r"))
   b.modeDelete:SetText((del and "|cffff6060> " or "") .. "Delete" .. (del and "|r" or ""))
+  b.modePaint:SetShown(not simple)
+  b.modeDelete:SetShown(not simple)
+  b.desc:SetShown(not simple)
+  if simple and del then SetLayoutMode("paint") end
   -- Move: the overlays let clicks through so the bags work like normal
   for _, o in ipairs(overlays) do o:EnableMouse(brush ~= "move") end
   for _, bb in ipairs(b.brushes) do
@@ -636,8 +645,15 @@ function RefreshBanner()
 
   -- how the layout behaves (Advanced, your bags; the guild bank's is always on and shared instead)
   for _, t in ipairs(b.toggles) do t:SetShown(adv and not guild); t:Refresh() end
-  b.vendor:SetShown(not guild)
+  b.vendor:SetShown(not guild and not simple)
   b.copy:SetShown(adv and not guild)
+  b.grid:SetShown(not simple)
+  b.options:SetShown(not simple)
+  b.learn:SetShown(not guild)
+  b.learn:ClearAllPoints()
+  if simple then b.learn:SetPoint("BOTTOMLEFT", 12, 10) else b.learn:SetPoint("RIGHT", b.done, "LEFT", -6, 0) end
+  b.tidy:ClearAllPoints()
+  if simple then b.tidy:SetPoint("LEFT", b.learn, "RIGHT", 6, 0) else b.tidy:SetPoint("LEFT", b.grid, "RIGHT", 6, 0) end
   b.guildNote:SetShown(guild)
   if guild then
     local gl = GuildLayout()
@@ -651,7 +667,7 @@ function RefreshBanner()
   b.tidy:SetText(guild and "Tidy tab" or "Tidy")
   b.tidy:SetEnabled(guild or (LayoutOn() and true or false))
   local lw = LayoutWindow and LayoutWindow()
-  b.grid:SetText((lw and lw:IsShown()) and "Hide the grid" or "Use the grid")
+  if lw and lw:IsShown() then b.grid:LockHighlight() else b.grid:UnlockHighlight() end
 end
 
 -- Tidy: the open guild bank tab while you paint the guild bank, else your bags (and bank)
@@ -925,7 +941,7 @@ local function Banner()
   b.target:Hide()
 
   -- bottom row
-  b.grid = SmallButton(b, "Use the grid", 104, function() ToggleLayout(); RefreshBanner() end, function(t)
+  b.grid = SmallButton(b, "Grid", 60, function() ToggleLayout(); RefreshBanner() end, function(t)
     t:AddLine("Use the grid")
     t:AddLine("Our own bag window to paint on: any of your bags or the bank's, even when they're closed.", 1, 1, 1, true)
   end, 22)
@@ -939,22 +955,27 @@ local function Banner()
     end
   end, 22)
   b.tidy:SetPoint("LEFT", b.grid, "RIGHT", 6, 0)
-  b.vendor = SmallButton(b, "Vendor list", 86, function() ToggleMarks() end, function(t)
+  b.vendor = SmallButton(b, "Vendor", 64, function() ToggleMarks() end, function(t)
     t:AddLine("Vendor list")
     t:AddLine("What's in your To vendor and To destroy areas. Sells at a vendor when you click.", 1, 1, 1, true)
   end, 22)
   b.vendor:SetPoint("LEFT", b.tidy, "RIGHT", 4, 0)
-  b.copy = SmallButton(b, "Copy from", 84, function(self) CopyLayoutMenu(self) end, function(t)
+  b.copy = SmallButton(b, "Copy from", 80, function(self) CopyLayoutMenu(self) end, function(t)
     t:AddLine("Copy from another character")
     t:AddLine("Replaces this character's areas and pins with theirs. Each character keeps its own layout.", 1, 1, 1, true)
   end, 22)
   b.copy:SetPoint("LEFT", b.vendor, "RIGHT", 4, 0)
-  b.options = SmallButton(b, "Options", 70, function() OpenOptions() end, function(t)
+  b.options = SmallButton(b, "Options", 66, function() OpenOptions() end, function(t)
     t:AddLine("Options")
     t:AddLine("Bag Painter's settings (/bp options).", 1, 1, 1, true)
   end, 22)
   b.options:SetPoint("LEFT", b.copy, "RIGHT", 4, 0)
   b.done = SmallButton(b, "Done", 70, function() StopBagPaint() end, nil, 22)
+  -- Learn my bags: paint them the way they're sorted now, or a ready-made layout
+  b.learn = SmallButton(b, "Learn my bags", 104, function(self) LearnMenu(self) end, function(t)
+    t:AddLine("Learn my bags")
+    t:AddLine("Already sorted? Paint your bags (and bank) the way they are now. Nothing moves. Or pick a ready-made layout.", 1, 1, 1, true)
+  end, 22)
   b.done:SetPoint("BOTTOMRIGHT", -12, 10)
   -- ? = a short tour of this panel
   b.help2 = SmallButton(b, "?", 24, function() StartPaintTour() end, function(t)
@@ -967,7 +988,7 @@ local function Banner()
     RefreshBanner()
   end, function(t)
     t:AddLine("Simple or Advanced")
-    t:AddLine("Simple: the basics. Advanced: every brush (row, column, pin, move), A-Z, the layout switches and Copy from. Same as the setting in Options.", 1, 1, 1, true)
+    t:AddLine("Simple: your areas, Learn my bags, Tidy. Advanced: every brush, area names and lists, A-Z, the layout switches, the grid, Vendor, Copy from, Options. Same as the setting in Options.", 1, 1, 1, true)
   end, 22)
   b.modeBtn:SetPoint("RIGHT", b.help2, "LEFT", -4, 0)
   b:EnableKeyboard(true)
@@ -983,6 +1004,32 @@ local function Banner()
   banner = b
   if ApplyTheme then Safely("theme", ApplyTheme) end
   return b
+end
+
+---Learn my bags / ready-made layouts / undo
+function LearnMenu(owner)
+  if not (MenuUtil and MenuUtil.CreateContextMenu) then return LearnLayout({ how = "type" }) end
+  MenuUtil.CreateContextMenu(owner, function(_, root)
+    root:CreateTitle("Your bags, the way they are now")
+    root:CreateButton("Keep them how they are", function() Safely("learn", LearnLayout, { how = "type" }) end)
+    root:CreateButton("Every item stays in its exact slot", function() Safely("learn", LearnLayout, { how = "exact" }) end)
+    local again = root:CreateButton("Start over from how they are")
+    again:CreateButton("Clear my bags' paint, then learn them", function()
+      Safely("learn", LearnLayout, { how = "type", replace = true, where = "bags" })
+    end)
+    root:CreateDivider()
+    root:CreateTitle("Ready-made (replaces your bags' paint)")
+    for _, p in ipairs(PRESETS) do
+      local btn = root:CreateButton(p.name, function() Safely("preset", ApplyPreset, p.key) end)
+      if btn.SetTooltip then
+        btn:SetTooltip(function(t) t:AddLine(p.name); t:AddLine(p.text, 1, 1, 1, true) end)
+      end
+    end
+    if CanUndoLearn() then
+      root:CreateDivider()
+      root:CreateButton("Undo (put my layout back)", function() Safely("learn", UndoLearn) end)
+    end
+  end)
 end
 
 function BannerText()

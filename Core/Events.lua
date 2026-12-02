@@ -19,6 +19,7 @@ local function OnBankOpen()
   db.bankSizes = {}
   for i, bag in ipairs(AllBankIDs()) do db.bankSizes[i] = GetNumSlots(bag) or 0 end
   Safely("bank slots", SnapshotBankSlots)
+  if LearnPendingBank then Safely("learn bank", LearnPendingBank) end
   if ns.RefreshLayout then Safely("layout", ns.RefreshLayout) end
 end
 

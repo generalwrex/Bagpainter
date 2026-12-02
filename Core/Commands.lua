@@ -8,6 +8,8 @@ local HELP = {
   "/bp  paint on your bags (start or stop)",
   "/bp layout  the grid: our own bag to paint on (any bag, even closed)",
   "/bp tidy  put things in their painted spots",
+  "/bp learn  paint your bags the way they're sorted now (exact = pin every item, replace, undo)",
+  "/bp preset <basics|crafter|gatherer|adventurer>  a ready-made layout for your bags",
   "/bp vendor  what's in your To vendor / To destroy areas",
   "/bp tour  a short tour of the painting panel",
   "/bp setup  the first-open setup again",
@@ -29,6 +31,12 @@ _G.SlashCmdList.BAGPAINTER = function(msg)
       if not BagPainting() then StartBagPaint() end
       C_Timer.After(0.3, function() Safely("tour", StartPaintTour) end)
     elseif cmd == "setup" then ShowSetup()
+    elseif cmd == "learn" then LearnCommand((msg or ""):match("^%s*%S+%s*(.-)%s*$"))
+    elseif cmd == "preset" then
+      local key = ((msg or ""):match("^%s*%S+%s*(%S*)") or ""):lower()
+      if key == "" then
+        for _, p in ipairs(PRESETS) do Print("|cffffd100" .. p.key .. "|r  " .. p.name .. ": " .. p.text) end
+      else ApplyPreset(key) end
     elseif cmd == "guild" then GuildCommand((msg or ""):match("^%s*%S+%s*(.-)%s*$"))
     elseif cmd == "options" or cmd == "settings" or cmd == "config" then OpenOptions()
     elseif cmd == "bug" then ShowBugReport()
