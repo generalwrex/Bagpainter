@@ -58,6 +58,9 @@ function api.ToggleVendor() return ToggleMarks() end
 function api.OnMerchant(open) if ns.OnMerchantMarks then return ns.OnMerchantMarks(open) end end
 function api.OpenSettings() return OpenOptions() end
 function api.StartTour() return StartPaintTour() end
+-- The layout sharing network (nil until sharing starts), for tools that watch or test it
+function api.Net() return shareNet end
+
 -- Something changed outside (another addon edited an area): redraw what's open
 function api.Refresh()
   if ns.RefreshLayout then Safely("layout", ns.RefreshLayout) end

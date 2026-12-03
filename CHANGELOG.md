@@ -1,5 +1,9 @@
 # Bag Painter changelog
 
+## Unreleased: 1.0.1
+
+- Tools can now look at the layout sharing network (`Bagpainter.Net()`)
+
 ## 1.0.0
 
 First version. It started inside Tradekeeper and grew big enough to be its own thing.

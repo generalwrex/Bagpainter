@@ -4,7 +4,7 @@
 ## Title: Bag Painter
 ## Notes: Paint where things go right on your bags and bank, and it keeps them there: areas, pinned slots, vendor slots, A-Z.
 ## Author: Natop (generalwrex)
-## Version: 1.0.0
+## Version: 1.0.1
 ## Category: Bags & Inventory
 ## X-License: MIT
 ## X-Website: https://github.com/generalwrex/Bagpainter
