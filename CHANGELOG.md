@@ -1,6 +1,6 @@
 # Bag Painter changelog
 
-## Unreleased: 1.0.0
+## 1.0.0
 
 First version. It started inside Tradekeeper and grew big enough to be its own thing.
 
