@@ -6,7 +6,7 @@ I wanted my bags to stay the way I set them up, so I made this. You paint where 
 
 Open your bags and type /bp (or set a key in Key Bindings). A little panel shows up in the middle of the screen. Pick an area and click or drag over your bag slots. That's it.
 
-Already have your bags the way you like them? Hit **Learn my bags** and it paints them as they are, nothing moves. The slots where loot lands become your junk area, so new loot shows up there and Tidy sorts it out. Don't want to paint at all? Open **Layouts** and pick one: 13 ready-made ones, plus the layouts other players share, each shown on your own bags before you use it. Thumbs up the good ones so they rise to the top, and share yours.
+Already have your bags the way you like them? Hit **Learn my bags** and it paints them as they are, nothing moves: by type (an area for each kind of thing) or exact (every item pinned to the slot it's in). Changed your mind? Undo puts your old layout back. The slots where loot lands become your junk area, so new loot shows up there and Tidy sorts it out. Don't want to paint at all? Open **Layouts** and pick one: 13 ready-made ones, plus the layouts other players share, each shown on your own bags before you use it. Thumbs up the good ones so they rise to the top, and share yours.
 
 ## What you can paint
 
@@ -18,10 +18,20 @@ Already have your bags the way you like them? Hit **Learn my bags** and it paint
 * **Keep clear**: an empty area keeps those slots free for loot
 * **Keep-out lists**: something landing where you don't want it? Keep it out of that area
 * **A-Z**: keep an area in name order
+* **When an area fills up**: spill into free slots, or keep the rest where it is (your pick)
+* **Each character has its own layout**: copy one from another character in a click
 
 ## Vendor areas
 
 Paint a To vendor area and drop junk in it. At a vendor, Bag Painter lists what's in there and sells it when you click. There's a To destroy area too, and it always asks first.
+
+## Guild bank (GM and officers)
+
+Keep the guild bank tidy too. The GM and officers paint one layout for the guild bank: areas and pins on each tab, same as your own bags. Hit **Guild bank** on the painting panel and you can paint it anywhere, even away from the bank (it remembers what each tab held). At the guild bank, Tidy sorts the open tab into place.
+
+* Officers with Bag Painter keep each other's copy up to date by themselves, over the officer channel, so only people who can read officer chat ever get it
+* The GM can lock it (officers can look and Tidy, only the GM changes it), push their copy to everyone, or clear it: /bp guild lock, unlock, push, reset
+* /bp guild shows who changed it last
 
 ## Works with your bags
 
@@ -44,10 +54,24 @@ Bag addons that organize themselves, like BetterBags, decide where things show u
 * A minimap button (click to paint, Shift-click for the grid, right-click for options)
 * Key bindings for painting, the grid, Tidy and the vendor list
 * Clean Up Bags runs a tidy afterwards (you can turn that off in /bp options)
+* Classic or Modern look: the game's own window style, or flat and dark
+* Settings are shared by all your characters, or give one character its own
+* Tells you when a newer version is out
+
+## Commands
+
+* /bp: paint your bags (again to stop)
+* /bp layout: the grid
+* /bp tidy: put everything in its painted spot
+* /bp learn: paint your bags the way they are now
+* /bp layouts: ready-made and shared layouts (/bp preset name uses one)
+* /bp vendor: what's in your To vendor and To destroy areas
+* /bp guild: the guild bank layout
+* /bp options, /bp tour, /bp setup, /bp bug
 
 ## Works with [Tradekeeper](https://www.curseforge.com/wow/addons/tradekeeper)!
 
-Tradekeeper sorts your crafting mats at the bank, and puts them where you painted them: it adds an area for each of your professions' mats.
+Tradekeeper sorts your crafting mats at the bank, and puts them where you painted them: it adds an area for each of your professions' mats. Each works fine without the other.
 
 ## Found a bug?
 

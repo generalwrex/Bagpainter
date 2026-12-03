@@ -46,7 +46,16 @@ Learning also makes the first empty slots, where new loot lands, your gray junk 
 * **Keep-out lists**: keep a specific item out of an area
 * **A-Z**: keep an area in name order
 * **To vendor / To destroy**: drop junk in, and at a vendor Bag Painter lists it and sells on click. Destroying always asks first
-* **Guild bank**: the GM and officers can paint the guild bank and push the layout to the guild
+* **When an area fills up**: spill into free slots, or keep the rest where it is
+* **Each character has its own layout**: Copy from another character on the Advanced panel
+
+## Guild bank (GM and officers)
+
+The GM and officers paint one layout for the guild bank: areas and pins on each tab. Hit **Guild bank** on the painting panel; you can paint it anywhere, even away from the bank (it remembers what each tab held). At the guild bank, Tidy sorts the open tab.
+
+* Officers with Bag Painter keep each other's copy in sync over the officer addon channel, so only ranks that can read officer chat ever get it
+* The GM can `lock` it (officers look and Tidy, only the GM edits), `push` their copy over everyone's, or `reset` it: `/bp guild lock`, `unlock`, `push`, `reset`
+* `/bp guild` shows the state and who changed it last
 
 ## Simple or Advanced
 
@@ -59,7 +68,13 @@ Switch anytime in `/bp options`.
 
 * **The game's bags** (combined or one at a time) and **Bagnon**: you paint right on the real slots, bank and bank bags too, plus the reagent bag.
 * **BetterBags** and other self-sorting bag addons: they decide where things show up, so there's no slot to paint. Bag Painter gives each of your areas a category instead.
-* **[Tradekeeper](https://www.curseforge.com/wow/addons/tradekeeper)**: sorts your crafting mats at the bank and puts them where you painted.
+* **[Tradekeeper](https://www.curseforge.com/wow/addons/tradekeeper)**: sorts your crafting mats at the bank and puts them where you painted. Each works without the other.
+
+## Look and settings
+
+* **Classic** (the game's own window style) or **Modern** (flat and dark), in `/bp options`
+* Settings are shared by all your characters, or give one character its own
+* Tells you when a newer version is out
 
 ## Commands
 
@@ -88,7 +103,7 @@ Bag Painter tidies by itself after looting, when you open your bags, at the bank
 
 ## For addon authors
 
-`_G.Bagpainter` (see [Core/Api.lua](Core/Api.lua)) lets other addons ask where an item should go (`LayoutDest`), whether a slot is its home (`AtHome`, `HasHome`), run one rearranging step inside their own mover (`RearrangeStep`), tell Bag Painter to wait while they move things (`SetBusy`), and open the painter. `SetHooks` hands it profession info so areas can hold a profession's mats.
+`_G.Bagpainter` (see [Core/Api.lua](Core/Api.lua)) lets other addons ask where an item should go (`LayoutDest`), whether a slot is its home (`AtHome`, `HasHome`), run one rearranging step inside their own mover (`RearrangeStep`), tell Bag Painter to wait while they move things (`SetBusy`), and open the painter. `Net()` hands out the layout sharing network (nil until sharing starts) for testing tools. `SetHooks` hands it profession info so areas can hold a profession's mats.
 
 ## Found a bug?
 
