@@ -12,7 +12,8 @@ setfenv(1, ns.env)
 local W, H = 860, 560
 local LIST_W = 300
 local ROW_H, ROWS = 46, 9
-local CELL, CELL_GAP, COLS = 20, 3, 16
+local CELL, CELL_GAP, COLS = 24, 3, 10 -- COLS = the game's combined bag window
+local MAX_GRID_H = 8 * (CELL + CELL_GAP) -- bigger bags get smaller squares
 local win
 
 local TABS = { { "ready", "Ready-made" }, { "shared", "Shared" }, { "mine", "Mine" } }
@@ -143,14 +144,14 @@ local function Build()
   w.gridLabel = gridLabel
   w.grid = CreateFrame("Frame", nil, w)
   w.grid:SetPoint("TOPLEFT", rx, -182)
-  w.grid:SetSize(COLS * (CELL + CELL_GAP), 7 * (CELL + CELL_GAP))
+  w.grid:SetSize(COLS * (CELL + CELL_GAP), MAX_GRID_H)
   w.cells = {}
   w.legend = {}
   for i = 1, 12 do
     local sw = w:CreateTexture(nil, "ARTWORK")
     sw:SetSize(14, 14)
     local fs = w:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    fs:SetWidth(rw / 2 - 30)
+    fs:SetWidth(rw - COLS * (CELL + CELL_GAP) - 18 - 20)
     fs:SetJustifyH("LEFT")
     fs:SetWordWrap(false)
     fs:SetPoint("LEFT", sw, "RIGHT", 6, 0)
@@ -244,9 +245,13 @@ local function Build()
     w.pText:SetText(text)
     -- your bags, painted that way
     local total = plan and plan.total or 0
-    -- big bags get smaller squares so it all fits
-    local cols, cell = COLS, CELL
-    if total > 7 * COLS then cols, cell = 24, 13 end
+    -- drawn like the game's combined bag window: 10 across, filled from the bottom right, so the
+    -- leftover slots make a short top row pushed to the right; backpack slot 1 is the first one shown
+    local cols = COLS
+    local rowsNeeded = math.max(1, math.ceil(total / cols))
+    local step = math.min(CELL + CELL_GAP, math.floor(MAX_GRID_H / rowsNeeded))
+    local cell = step - CELL_GAP
+    local shift = (cols - total % cols) % cols
     for i = 1, math.max(total, #w.cells) do
       local c = w.cells[i]
       if not c and i <= total then
@@ -256,21 +261,22 @@ local function Build()
       if c then
         c:SetSize(cell, cell)
         c:ClearAllPoints()
-        c:SetPoint("TOPLEFT", w.grid, "TOPLEFT", ((i - 1) % cols) * (cell + CELL_GAP), -math.floor((i - 1) / cols) * (cell + CELL_GAP))
+        local p = i - 1 + shift
+        c:SetPoint("TOPLEFT", w.grid, "TOPLEFT", (p % cols) * step, -math.floor(p / cols) * step)
         c:SetShown(i <= total)
         local zi = plan and plan.at[i]
         if zi then c:SetColorTexture(PlanColor(plan, zi)) else c:SetColorTexture(0.12, 0.12, 0.14, 1) end
       end
     end
-    local rows = math.ceil(total / cols)
-    local ly = -182 - rows * (cell + CELL_GAP) - 12
-    local rx2 = 14 + LIST_W + 20
+    -- the legend: one column to the right of the bags
+    local ly = -182
+    local rx2 = 14 + LIST_W + 20 + COLS * (CELL + CELL_GAP) + 18
     for i, lg in ipairs(w.legend) do
       local z = plan and plan.zones[i]
       lg.sw:SetShown(z ~= nil); lg.fs:SetShown(z ~= nil)
       if z then
         lg.sw:ClearAllPoints()
-        lg.sw:SetPoint("TOPLEFT", w, "TOPLEFT", rx2 + ((i - 1) % 2) * ((W - rx2 - 14) / 2), ly - math.floor((i - 1) / 2) * 20)
+        lg.sw:SetPoint("TOPLEFT", w, "TOPLEFT", rx2, ly - (i - 1) * 20)
         lg.sw:SetColorTexture(PlanColor(plan, i))
         local n = 0
         for _, zi in pairs(plan.at) do if zi == i then n = n + 1 end end

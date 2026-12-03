@@ -524,7 +524,7 @@ local SIMPLE_H = 158 -- Simple: title, status, help, two rows of areas, the bott
 SIMPLE_HIDES_BRUSH = { row = true, column = true, pin = true, move = true }
 local CHIP_W = 104
 -- Advanced: a bigger panel with roomier chips
-FULL_W, FULL_CHIP_W = 680, 124
+FULL_W, FULL_CHIP_W = 820, 124
 
 function RefreshBanner()
   local b = banner
@@ -704,7 +704,15 @@ function StyleChip(chip, full, picked, zone)
     chip.label:SetPoint("TOPLEFT", chip.bar, "TOPRIGHT", 8, -7)
     chip.label:SetPoint("RIGHT", -6, 0)
     if zone then
-      chip.sub:SetText(AreaWhat(zone) .. "  |cff808080" .. ZoneSize(zone.id) .. " slots|r")
+      -- the name usually says what it holds already: then just the slot count
+      local what = AreaWhat(zone)
+      local n = ZoneSize(zone.id)
+      local count = n == 0 and "no slots yet" or (n == 1 and "1 slot" or (n .. " slots"))
+      if what == ZoneLabel(zone) then
+        chip.sub:SetText("|cff9a9a9a" .. count .. "|r")
+      else
+        chip.sub:SetText(what .. "  |cff808080" .. count .. "|r")
+      end
       chip.bar:SetColorTexture(ZoneColor(zone))
     else
       chip.bar:SetColorTexture(look.accent[1], look.accent[2], look.accent[3], 1)

@@ -21,6 +21,7 @@ setfenv(1, ns.env)
 -- How good a slot is for an item (higher wins; a move only ever goes to a better slot):
 RANK_PIN, RANK_LISTED, RANK_PROF, RANK_FREE, RANK_WRONG = 4, 3, 2, 1, 0
 
+JUNK_COLOR = { 0.62, 0.62, 0.62 } -- gray, like gray-quality items
 ZONE_COLORS = {
   { 0.62, 0.42, 1.00 }, { 0.30, 0.75, 1.00 }, { 0.35, 0.90, 0.40 }, { 1.00, 0.80, 0.20 },
   { 1.00, 0.45, 0.30 }, { 1.00, 0.45, 0.80 }, { 0.40, 0.95, 0.85 }, { 0.80, 0.65, 0.45 },
@@ -186,6 +187,8 @@ end
 function ZoneColor(z)
   -- a color picked with the color picker wins over the preset
   if z and type(z.rgb) == "table" and z.rgb[1] then return z.rgb[1], z.rgb[2], z.rgb[3] end
+  -- junk is always gray (until someone picks a color for it)
+  if z and z.kind == "junk" and not z.line then return JUNK_COLOR[1], JUNK_COLOR[2], JUNK_COLOR[3] end
   local c = ZONE_COLORS[((z and z.color or 1) - 1) % #ZONE_COLORS + 1]
   return c[1], c[2], c[3]
 end

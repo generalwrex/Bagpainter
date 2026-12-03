@@ -312,11 +312,48 @@ end
 --   plan = { name, total = your bag slots, zones = { { group = "kind:x" | "prof:n" | nil,
 --            name = optional, rgb = optional {r,g,b} } }, at = { [slot index] = zone index } }
 ------------------------------------------------------------------------
+-- Zones that bring their own color (your existing areas) keep it; the rest get the palette color
+-- furthest from every color already in the plan, so no two areas look alike.
+local function PlanColors(plan)
+  if plan.colors then return plan.colors end
+  local colors, used = {}, {}
+  local mine = Layout().zones
+  for zi, z in ipairs(plan.zones) do
+    if z.rgb then
+      colors[zi] = z.rgb
+    elseif z.group and not z.name and not z.also then
+      -- Use this layout reuses your own area for the same thing, so show that area's color
+      local what, val = z.group:match("^(%a+):(.+)$")
+      for _, a in ipairs(mine) do
+        if (what == "kind" and a.kind == val and not a.line) or (what == "prof" and tostring(a.line) == val and not a.kind) then
+          colors[zi] = { ZoneColor(a) }
+          break
+        end
+      end
+      if not colors[zi] and z.group == "kind:junk" then colors[zi] = JUNK_COLOR end
+    end
+    if colors[zi] then used[#used + 1] = colors[zi] end
+  end
+  local function Dist(a, b) return (a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2 end
+  for zi in ipairs(plan.zones) do
+    if not colors[zi] then
+      local best, bestD = ZONE_COLORS[((zi - 1) % #ZONE_COLORS) + 1], -1
+      for _, c in ipairs(ZONE_COLORS) do
+        local d = 99
+        for _, u in ipairs(used) do d = math.min(d, Dist(c, u)) end
+        if d > bestD then best, bestD = c, d end
+      end
+      colors[zi] = best
+      used[#used + 1] = best
+    end
+  end
+  plan.colors = colors
+  return colors
+end
+
 function PlanColor(plan, zi)
-  local z = plan.zones[zi]
-  if not z then return 0.3, 0.3, 0.3 end
-  if z.rgb then return z.rgb[1], z.rgb[2], z.rgb[3] end
-  local c = ZONE_COLORS[((zi - 1) % #ZONE_COLORS) + 1]
+  if not plan.zones[zi] then return 0.3, 0.3, 0.3 end
+  local c = PlanColors(plan)[zi]
   return c[1], c[2], c[3]
 end
 
@@ -390,6 +427,8 @@ end
 function ApplyPlan(plan)
   local l = Layout()
   undo = { key = CharKey(), zones = CopyDeep(l.zones), slots = CopyDeep(l.slots), pins = CopyDeep(l.pins), nextId = l.nextId }
+  plan.colors = nil
+  PlanColors(plan) -- the colors as previewed, worked out before any area is added
   for _, t in ipairs({ l.slots, l.pins }) do
     for k in pairs(t) do
       local place = SplitKey(k)
@@ -403,7 +442,7 @@ function ApplyPlan(plan)
     if pz.group and not pz.name and not pz.rgb and not pz.also then
       local before = #l.zones
       z = ZoneFor(l, pz.group, made) -- reuse an area you already have for the same thing
-      if #l.zones > before then z.color = ((zi - 1) % #ZONE_COLORS) + 1 end -- the color the preview showed
+      if #l.zones > before then z.rgb = { PlanColor(plan, zi) } end -- the color the preview showed
     else
       z = ZoneFor(l, "new:" .. zi, made)
       local what, val = (pz.group or ""):match("^(%a+):(.+)$")
