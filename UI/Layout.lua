@@ -587,6 +587,7 @@ local function BuildItemsPopup()
   themed.roots[p] = true
   p.solid = true
   SkinPanel(p)
+  CloseOnEscape(p)
   p:Hide()
   tinsert(UISpecialFrames, "BagpainterAreaItems")
   p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")

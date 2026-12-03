@@ -57,6 +57,7 @@ local function Build()
   themed.roots[w] = true
   w.solid = true
   SkinPanel(w)
+  CloseOnEscape(w)
   tinsert(UISpecialFrames, "BagpainterLayouts")
   w:Hide()
   w.tab, w.offset = "ready", 0

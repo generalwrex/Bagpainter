@@ -48,6 +48,7 @@ local function Build()
   themed.panels[w] = true
   themed.roots[w] = true
   SkinPanel(w)
+  CloseOnEscape(w)
   tinsert(UISpecialFrames, "BagpainterColorPicker")
   w:Hide()
 

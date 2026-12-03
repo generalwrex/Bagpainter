@@ -508,7 +508,7 @@ end
 -- The painting panel: middle of the screen while you paint on your bags. Every option lives
 -- here: the areas (make, pick, name, what goes in them), the brushes, how the layout behaves,
 -- Tidy, the vendor list, settings. The grid (Use the grid) is only a bag to paint on.
-local PANEL_W, PANEL_H = 560, 278
+local PANEL_W, PANEL_H = 720, 278
 local BRUSH_GLYPHS = {
   { "slot", "Slot", "One slot at a time. Hold the button and drag to paint a lot.", { { 0, 0, 8 } } },
   { "row", "Row", "A whole row.", { { -6, 0, 5 }, { 0, 0, 5 }, { 6, 0, 5 } } },
@@ -522,7 +522,7 @@ local MAX_CHIPS, CHIPS_PER_ROW = 14, 5
 local SIMPLE_H = 158 -- Simple: title, status, help, two rows of areas, the bottom row
 -- Simple painting keeps Slot and Bag; the rest are Advanced
 SIMPLE_HIDES_BRUSH = { row = true, column = true, pin = true, move = true }
-local CHIP_W = 104
+local CHIP_W = 136
 -- Advanced: a bigger panel with roomier chips
 FULL_W, FULL_CHIP_W = 820, 124
 
@@ -1000,6 +1000,11 @@ local function Banner()
   themed.panels[b] = true
   themed.roots[b] = true
   SkinPanel(b)
+  -- the color picker belongs to this panel: it goes when the panel goes (old color back)
+  b:HookScript("OnHide", function()
+    local cp = ColorPickerWindow and ColorPickerWindow()
+    if cp and cp:IsShown() then cp:Hide() end
+  end)
   b.below = {} -- { frame, point, relPoint, x, y }: moved down when the chips need a third row
   local function Below(f, point, relPoint, x, y)
     b.below[#b.below + 1] = { f, point, relPoint, x, y }

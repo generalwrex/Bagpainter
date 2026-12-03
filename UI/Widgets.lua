@@ -11,6 +11,27 @@ INNER = 360
 COL_W = 178
 ROW_H = 18
 
+-- Pop-ups that sit over another window of ours: Escape closes the top one first (the game's own
+-- Escape list would close the window underneath). Other keys pass through to the game. In combat
+-- the propagation can't change, so Escape falls back to the game's list there.
+function CloseOnEscape(frame)
+  if not (frame and frame.EnableKeyboard and frame.SetPropagateKeyboardInput) then return end
+  frame:EnableKeyboard(true)
+  if not InCombatLockdown() then frame:SetPropagateKeyboardInput(true) end
+  frame:HookScript("OnShow", function(self)
+    if not InCombatLockdown() then self:SetPropagateKeyboardInput(true) end
+  end)
+  frame:SetScript("OnKeyDown", function(self, key)
+    if InCombatLockdown() then return end
+    if key == "ESCAPE" then
+      self:SetPropagateKeyboardInput(false)
+      self:Hide()
+    else
+      self:SetPropagateKeyboardInput(true)
+    end
+  end)
+end
+
 function SmallButton(parent, text, width, onClick, tip, height)
   local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
   b:SetSize(width, height or 22)
