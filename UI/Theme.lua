@@ -190,10 +190,12 @@ function SkinPanel(frame)
     local c = pal.border or pal.edgeOff
     frame:SetBackdropBorderColor(c[1], c[2], c[3], 1)
   else
-    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    frame:SetBackdropColor(0.05, 0.05, 0.07, frame.solid and 1 or 0.95)
-    frame:SetBackdropBorderColor(1, 0.82, 0, 1)
+    -- the game's own window look: gray stone inside, the gold dialog edge around it
+    frame:SetBackdrop({ bgFile = "Interface\\FrameGeneral\\UI-Background-Rock", tile = true, tileSize = 256,
+      edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border", edgeSize = 24,
+      insets = { left = 6, right = 6, top = 6, bottom = 6 } })
+    frame:SetBackdropColor(1, 1, 1, 1)
+    frame:SetBackdropBorderColor(1, 1, 1, 1)
   end
 end
 

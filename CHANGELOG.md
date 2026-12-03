@@ -2,6 +2,7 @@
 
 ## Unreleased: 1.0.1
 
+- Classic theme now really looks like the game: the painting panel, Layouts, color picker and item list get the gray stone background and gold dialog border
 - Tools can now look at the layout sharing network (`Bagpainter.Net()`)
 
 ## 1.0.0
