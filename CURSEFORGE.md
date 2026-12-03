@@ -52,3 +52,7 @@ Tradekeeper sorts your crafting mats at the bank, and puts them where you painte
 ## Found a bug?
 
 Type /bp bug in game and paste it in an issue on [GitHub](https://github.com/generalwrex/Bagpainter/issues). Thanks!
+
+## Support
+
+If Bag Painter keeps your bags sane, you can [buy me a coffee](https://donorbox.org/generalwrex) ☕ Totally optional, it's free forever either way.
