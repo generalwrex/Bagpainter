@@ -585,6 +585,7 @@ local function BuildItemsPopup()
   p:SetClampedToScreen(true)
   themed.panels[p] = true
   themed.roots[p] = true
+  p.solid = true
   SkinPanel(p)
   p:Hide()
   tinsert(UISpecialFrames, "BagpainterAreaItems")

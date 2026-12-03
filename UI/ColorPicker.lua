@@ -44,6 +44,7 @@ local function Build()
   w:SetScript("OnDragStart", w.StartMoving)
   w:SetScript("OnDragStop", w.StopMovingOrSizing)
   w:SetClampedToScreen(true)
+  w.solid = true -- sits over the painting panel: nothing may show through
   themed.panels[w] = true
   themed.roots[w] = true
   SkinPanel(w)

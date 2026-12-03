@@ -186,13 +186,13 @@ function SkinPanel(frame)
   local pal = Palette()
   if pal.flat then
     frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    frame:SetBackdropColor(pal.background[1], pal.background[2], pal.background[3], 0.97)
+    frame:SetBackdropColor(pal.background[1], pal.background[2], pal.background[3], frame.solid and 1 or 0.97)
     local c = pal.border or pal.edgeOff
     frame:SetBackdropBorderColor(c[1], c[2], c[3], 1)
   else
     frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
       edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    frame:SetBackdropColor(0.05, 0.05, 0.07, 0.95)
+    frame:SetBackdropColor(0.05, 0.05, 0.07, frame.solid and 1 or 0.95)
     frame:SetBackdropBorderColor(1, 0.82, 0, 1)
   end
 end

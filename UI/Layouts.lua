@@ -54,6 +54,7 @@ local function Build()
   w:SetClampedToScreen(true)
   themed.panels[w] = true
   themed.roots[w] = true
+  w.solid = true
   SkinPanel(w)
   tinsert(UISpecialFrames, "BagpainterLayouts")
   w:Hide()
