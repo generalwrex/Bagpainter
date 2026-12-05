@@ -67,15 +67,20 @@ Bag addons that organize themselves, like BetterBags, decide where things show u
 * /bp layouts: ready-made and shared layouts (/bp preset name uses one)
 * /bp vendor: what's in your To vendor and To destroy areas
 * /bp guild: the guild bank layout
+* /bp discord: the Discord link, ready to copy
 * /bp options, /bp tour, /bp setup, /bp bug
 
 ## Works with [Tradekeeper](https://www.curseforge.com/wow/addons/tradekeeper)!
 
 Tradekeeper sorts your crafting mats at the bank, and puts them where you painted them: it adds an area for each of your professions' mats. Each works fine without the other.
 
+## Help and chat
+
+Come hang out on the [Mortarworks Discord](https://discord.gg/FcyJtQF74K)! Bag Painter has its own #help and #bugs there. /bp discord in game shows the link to copy.
+
 ## Found a bug?
 
-Type /bp bug in game and paste it in an issue on [GitHub](https://github.com/generalwrex/Bagpainter/issues). Thanks!
+Type /bp bug in game and paste it in Bag Painter's #bugs on [Discord](https://discord.gg/FcyJtQF74K), or in an issue on [GitHub](https://github.com/generalwrex/Bagpainter/issues). Thanks!
 
 ## Support
 

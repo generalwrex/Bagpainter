@@ -78,7 +78,7 @@ function ShowCopyBox(titleText, hintText, text)
     local close = CreateFrame("Button", nil, w, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -4, -4)
     local scroll = CreateFrame("ScrollFrame", nil, w, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 18, -50)
+    scroll:SetPoint("TOPLEFT", 18, -62)
     scroll:SetPoint("BOTTOMRIGHT", -36, 18)
     local box = CreateFrame("EditBox", nil, scroll)
     box:SetMultiLine(true)
@@ -102,7 +102,22 @@ function ShowCopyBox(titleText, hintText, text)
 end
 
 function ShowBugReport()
-  ShowCopyBox("Bag Painter Bug Report", "Write what you were doing on the first line, then Ctrl+A, Ctrl+C.", BugReportText())
+  ShowCopyBox("Bag Painter Bug Report", "Write what you were doing on the first line, then Ctrl+A, Ctrl+C.\nPaste it in #bugs on our Discord (/bp discord) or a GitHub issue.", BugReportText())
+end
+
+-- /bp discord (also /bp links): where to get help, ready to copy
+DISCORD = "https://discord.gg/FcyJtQF74K"
+function ShowLinks()
+  ShowCopyBox("Bag Painter Links", "Click in the box, Ctrl+A, Ctrl+C, then paste it in your browser.", table.concat({
+    "Discord (help and chat, Bag Painter has its own #help and #bugs):",
+    DISCORD,
+    "",
+    "Bug reports on GitHub:",
+    "https://github.com/generalwrex/Bagpainter/issues",
+    "",
+    "CurseForge:",
+    "https://www.curseforge.com/wow/addons/bagpainter",
+  }, "\n"))
 end
 
 ns.stamps = ns.stamps or {}

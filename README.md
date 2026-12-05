@@ -7,6 +7,7 @@ A World of Warcraft **Forever** addon. You paint where things go, right on your 
 Already have your bags set up the way you like? Hit **Learn my bags** and it paints them as they are. Nothing moves.
 
 * [CurseForge](https://www.curseforge.com/wow/addons/bagpainter)
+* [Discord](https://discord.gg/FcyJtQF74K): help and chat
 * [Report a bug](https://github.com/generalwrex/Bagpainter/issues)
 * [Changelog](CHANGELOG.md)
 
@@ -93,6 +94,7 @@ Switch anytime in `/bp options`.
 | `/bp setup` | The first-time setup again |
 | `/bp options` | Settings |
 | `/bp bug` | Copy-paste info for a bug report |
+| `/bp discord` | The Discord, GitHub and CurseForge links, ready to copy |
 | `/bp help` | Every command |
 
 Key bindings (Key Bindings > AddOns > Bag Painter): paint, the grid, Tidy, the vendor list.
@@ -105,9 +107,13 @@ Bag Painter tidies by itself after looting, when you open your bags, at the bank
 
 `_G.Bagpainter` (see [Core/Api.lua](Core/Api.lua)) lets other addons ask where an item should go (`LayoutDest`), whether a slot is its home (`AtHome`, `HasHome`), run one rearranging step inside their own mover (`RearrangeStep`), tell Bag Painter to wait while they move things (`SetBusy`), and open the painter. `Net()` hands out the layout sharing network (nil until sharing starts) for testing tools. `SetHooks` hands it profession info so areas can hold a profession's mats.
 
+## Help and chat
+
+Come hang out on the [Mortarworks Discord](https://discord.gg/FcyJtQF74K). Bag Painter has its own #help and #bugs. `/bp discord` in game shows the link to copy.
+
 ## Found a bug?
 
-Type `/bp bug` in game and paste it into an [issue](https://github.com/generalwrex/Bagpainter/issues). Thanks!
+Type `/bp bug` in game and paste it in Bag Painter's #bugs on [Discord](https://discord.gg/FcyJtQF74K), or into an [issue](https://github.com/generalwrex/Bagpainter/issues). Thanks!
 
 ## License
 

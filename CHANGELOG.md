@@ -1,5 +1,9 @@
 # Bag Painter changelog
 
+## Unreleased: 1.0.2
+
+- We have a Discord now: https://discord.gg/FcyJtQF74K (Bag Painter has its own #help and #bugs). `/bp discord` shows the link to copy
+
 ## 1.0.1
 
 - Classic theme now really looks like the game: the painting panel, Layouts, color picker and item list get the gray stone background and gold dialog border

@@ -23,7 +23,7 @@ function InGlobal(fn, ...)
   return unpack(r, 1, table.maxn(r))
 end
 
-AUTHOR = "Natop (generalwrex)"
+AUTHOR = "generalwrex (Natop in game)"
 ICON = "Interface\\AddOns\\Bagpainter\\Media\\Icon"
 VERSION = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version"))
   or (GetAddOnMetadata and GetAddOnMetadata(ADDON, "Version")) or "?"

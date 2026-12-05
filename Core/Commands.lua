@@ -17,6 +17,7 @@ local HELP = {
   "/bp guild  the guild bank layout (GM: lock, unlock, push, reset)",
   "/bp options  settings",
   "/bp bug  copy-paste info for a bug report",
+  "/bp discord  our Discord (help and chat), ready to copy",
 }
 
 _G.SLASH_BAGPAINTER1 = "/bp"
@@ -43,9 +44,11 @@ _G.SlashCmdList.BAGPAINTER = function(msg)
     elseif cmd == "guild" then GuildCommand((msg or ""):match("^%s*%S+%s*(.-)%s*$"))
     elseif cmd == "options" or cmd == "settings" or cmd == "config" then OpenOptions()
     elseif cmd == "bug" then ShowBugReport()
+    elseif cmd == "discord" or cmd == "links" then ShowLinks()
     elseif cmd == "paintinfo" then BagPaintInfo()
     elseif cmd == "about" then
       Print("Bag Painter " .. VERSION .. " by " .. AUTHOR)
+      Print("Help and chat: " .. DISCORD .. " (/bp discord to copy it)")
       local newest = NewestVersionHeard and NewestVersionHeard()
       if newest then Print("|cff40ff40A newer version is out: " .. newest .. "|r") end
     else
