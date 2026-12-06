@@ -76,7 +76,7 @@ Tradekeeper sorts your crafting mats at the bank, and puts them where you painte
 
 ## Help and chat
 
-Come hang out on the [Mortarworks Discord](https://discord.gg/FcyJtQF74K)! Bag Painter has its own #help and #bugs there. /bp discord in game shows the link to copy.
+Come hang out on the [Mortarworks Discord](https://discord.gg/FcyJtQF74K)! Bag Painter has its own #help and #bugs there. I'm generalwrex (Natop in game). /bp discord in game shows the link to copy.
 
 ## Found a bug?
 
