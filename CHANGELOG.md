@@ -1,6 +1,6 @@
 # Bag Painter changelog
 
-## Unreleased: 1.0.2
+## 1.0.2
 
 - We have a Discord now: https://discord.gg/FcyJtQF74K (Bag Painter has its own #help and #bugs). `/bp discord` shows the link to copy
 - New About window (`/bp about`, or About in Settings): your version, the Discord, GitHub and CurseForge links to copy, how your bags look to Bag Painter, and a check that every file loaded (handy if an update went half wrong)
