@@ -37,6 +37,7 @@ UI\BagTab.lua
 UI\Tour.lua
 UI\Setup.lua
 UI\Bug.lua
+UI\About.lua
 Core\Version.lua
 Core\Share.lua
 Core\Api.lua

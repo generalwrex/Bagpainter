@@ -68,6 +68,7 @@ Bag addons that organize themselves, like BetterBags, decide where things show u
 * /bp vendor: what's in your To vendor and To destroy areas
 * /bp guild: the guild bank layout
 * /bp discord: the Discord link, ready to copy
+* /bp about: version, links to copy, your setup and a check that everything loaded
 * /bp options, /bp tour, /bp setup, /bp bug
 
 ## Works with [Tradekeeper](https://www.curseforge.com/wow/addons/tradekeeper)!

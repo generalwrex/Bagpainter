@@ -18,7 +18,13 @@ local HELP = {
   "/bp options  settings",
   "/bp bug  copy-paste info for a bug report",
   "/bp discord  our Discord (help and chat), ready to copy",
+  "/bp about  the About window: version, links, your setup, what's loaded (reset = move it back)",
 }
+
+function PrintHelp()
+  Print("Commands:")
+  for _, line in ipairs(HELP) do print("  " .. line) end
+end
 
 _G.SLASH_BAGPAINTER1 = "/bp"
 _G.SLASH_BAGPAINTER2 = "/bagpainter"
@@ -47,13 +53,9 @@ _G.SlashCmdList.BAGPAINTER = function(msg)
     elseif cmd == "discord" or cmd == "links" then ShowLinks()
     elseif cmd == "paintinfo" then BagPaintInfo()
     elseif cmd == "about" then
-      Print("Bag Painter " .. VERSION .. " by " .. AUTHOR)
-      Print("Help and chat: " .. DISCORD .. " (/bp discord to copy it)")
-      local newest = NewestVersionHeard and NewestVersionHeard()
-      if newest then Print("|cff40ff40A newer version is out: " .. newest .. "|r") end
+      if (msg or ""):match("^%s*%S+%s+reset") then ResetAboutSpot() else ToggleAbout() end
     else
-      Print("Commands:")
-      for _, line in ipairs(HELP) do print("  " .. line) end
+      PrintHelp()
     end
   end)
 end

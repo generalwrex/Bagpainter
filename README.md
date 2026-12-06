@@ -95,6 +95,7 @@ Switch anytime in `/bp options`.
 | `/bp options` | Settings |
 | `/bp bug` | Copy-paste info for a bug report |
 | `/bp discord` | The Discord, GitHub and CurseForge links, ready to copy |
+| `/bp about` | The About window: version, links, your setup, what's loaded |
 | `/bp help` | Every command |
 
 Key bindings (Key Bindings > AddOns > Bag Painter): paint, the grid, Tidy, the vendor list.
